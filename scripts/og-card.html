@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Shoals Contractors social card</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,650&family=Source+Sans+3:wght@600;700&display=swap">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1200px;
+      height: 630px;
+      overflow: hidden;
+      background: #15232e;
+    }
+    body {
+      position: relative;
+      color: #f8f5ef;
+      font-family: "Source Sans 3", "Segoe UI", sans-serif;
+    }
+    .accent {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 18px;
+      background: #a8441f;
+    }
+    .frame {
+      height: 630px;
+      padding: 52px 72px 44px 78px;
+      display: flex;
+      flex-direction: column;
+    }
+    .top {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .mark {
+      width: 64px;
+      height: 64px;
+      flex: 0 0 auto;
+    }
+    .eyebrow {
+      color: #e8c9a8;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      line-height: 1.35;
+      max-width: 920px;
+    }
+    h1 {
+      margin-top: 46px;
+      font-family: "Fraunces", "Iowan Old Style", Georgia, serif;
+      font-weight: 650;
+      font-size: 84px;
+      line-height: 0.96;
+      letter-spacing: -0.025em;
+      color: #f8f5ef;
+    }
+    .subhead {
+      margin-top: 18px;
+      max-width: 860px;
+      color: #f3ece2;
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .rule {
+      width: 88px;
+      height: 4px;
+      margin-top: 28px;
+      background: #a8441f;
+    }
+    .pills {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 10px;
+      margin-top: auto;
+      padding-top: 36px;
+    }
+    .pill {
+      border: 1.5px solid #e8c9a8;
+      color: #f8f5ef;
+      border-radius: 999px;
+      padding: 8px 16px 9px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+    .url {
+      position: absolute;
+      right: 72px;
+      bottom: 46px;
+      color: #e8c9a8;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .waves {
+      position: absolute;
+      right: 56px;
+      top: 168px;
+      width: 280px;
+      height: 180px;
+      opacity: 0.22;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="accent"></div>
+  <svg class="waves" viewBox="0 0 280 180" aria-hidden="true">
+    <path d="M8 78c36-42 72-42 108 0s72 42 108 0 72-42 108 0" fill="none" stroke="#e8c9a8" stroke-width="6"/>
+    <path d="M8 118c36-34 72-34 108 0s72 34 108 0 72-34 108 0" fill="none" stroke="#a8441f" stroke-width="6"/>
+    <path d="M78 52l62-46 62 46" fill="none" stroke="#f8f5ef" stroke-width="6" stroke-linejoin="round"/>
+  </svg>
+  <div class="frame">
+    <div class="top">
+      <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="10" fill="#1e3344"/>
+        <path d="M8 40c8-10 16-10 24 0s16 10 24 0" fill="none" stroke="#E8C9A8" stroke-width="3"/>
+        <path d="M8 48c8-8 16-8 24 0s16 8 24 0" fill="none" stroke="#A8441F" stroke-width="3"/>
+        <path d="M18 28l14-12 14 12" fill="none" stroke="#F8F5EF" stroke-width="3" stroke-linejoin="round"/>
+      </svg>
+      <p class="eyebrow">Independent local referral service · Lauderdale &amp; Colbert Counties, AL</p>
+    </div>
+    <h1>Shoals Contractors</h1>
+    <p class="subhead">Find Independent Local Contractors Across the Shoals</p>
+    <div class="rule"></div>
+    <div class="pills">
+      <span class="pill">Mobile Home Set-Up</span>
+      <span class="pill">Boat Docks</span>
+      <span class="pill">Septic</span>
+      <span class="pill">Water Wells</span>
+      <span class="pill">Wildlife Removal</span>
+    </div>
+  </div>
+  <p class="url">shoalscontractors.com</p>
+</body>
+</html>

@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import struct
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -124,10 +125,16 @@ OG_TAGS = [
     'property="og:type"',
     'property="og:url"',
     'property="og:site_name"',
-    'name="twitter:card"',
+    'property="og:image" content="https://shoalscontractors.com/assets/og-card.png"',
+    'property="og:image:width" content="1200"',
+    'property="og:image:height" content="630"',
+    'property="og:image:alt" content="Shoals Contractors — Independent local contractor referrals for Lauderdale and Colbert counties, Alabama"',
+    'name="twitter:card" content="summary_large_image"',
     'name="twitter:title"',
     'name="twitter:description"',
+    'name="twitter:image" content="https://shoalscontractors.com/assets/og-card.png"',
 ]
+OG_CARD = ROOT / "assets" / "og-card.png"
 AREA_NAMES = [
     "Lauderdale County",
     "Colbert County",
@@ -269,6 +276,7 @@ def main() -> int:
         ROOT / ".nojekyll",
         ROOT / "assets" / "css" / "site.css",
         ROOT / "assets" / "js" / "site.js",
+        OG_CARD,
     ]
     for path in required_files + HTML_PAGES:
         if not path.exists():
@@ -282,6 +290,20 @@ def main() -> int:
             fail(errors, "CNAME must contain shoalscontractors.com")
     if (ROOT / "CNAME.ready").exists():
         fail(errors, "CNAME.ready must be removed after launch rename")
+
+    if OG_CARD.exists():
+        png = OG_CARD.read_bytes()
+        if png[:8] != b"\x89PNG\r\n\x1a\n" or len(png) < 24:
+            fail(errors, "assets/og-card.png must be a PNG file")
+        else:
+            width, height = struct.unpack(">II", png[16:24])
+            if (width, height) != (1200, 630):
+                fail(errors, f"assets/og-card.png must be 1200x630, got {width}x{height}")
+    css = (ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+    if "--sticky-bar-clearance" not in css:
+        fail(errors, "CSS must reserve mobile sticky-bar clearance with a custom property")
+    if 'html:has(body[data-trade="general"])' not in css:
+        fail(errors, "CSS must use a shorter mobile sticky-bar clearance on general pages")
 
     config = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
     config_js = (ROOT / "config.js").read_text(encoding="utf-8")
@@ -363,7 +385,7 @@ def main() -> int:
         text = path.read_text(encoding="utf-8", errors="replace")
         scan_text = text
         rel = str(path.relative_to(ROOT))
-        if path.suffix.lower() == ".html":
+        if path.suffix.lower() == ".html" and path.resolve() in {page.resolve() for page in HTML_PAGES}:
             footer_match = re.search(r'<footer class="site-footer">.*?</footer>', text, flags=re.S)
             if not footer_match or FOOTER_CREDIT not in footer_match.group(0):
                 fail(errors, f"{rel} missing intentional footer credit")
