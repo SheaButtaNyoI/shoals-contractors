@@ -45,6 +45,10 @@ GOATCOUNTER_SCRIPT = (
     'async src="https://gc.zgo.at/count.js"></script>'
 )
 CONSENT_VERSION = "2026-12-22-v2"
+CONTACT_EMAIL = "info@shoalscontractors.com"
+EFFECTIVE_DATE = "December 22, 2026"
+FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
+MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
 PHONE_DISCLAIMER = (
     "Calls to this number are routed to an independent local contractor or to our referral line. "
@@ -699,8 +703,7 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
         <p>{esc(FOOTER_LICENSES)}</p>
         <div class="footer-contact">
           <p>Phone: <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
-          <p>Email: <span data-config="email-link">Contact email coming soon</span></p>
-          <p>Mail: <span data-config="mail">Business mailing address coming soon</span></p>
+          <p>Email: <span data-config="email-link">{MAILTO_LINK}</span></p>
           <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
         </div>
       </div>
@@ -736,8 +739,8 @@ def town_badges(depth: int) -> str:
 
 def honeypot(fid: str) -> str:
     return f"""            <div class="hp" aria-hidden="true">
-              <label for="{fid}-company">Company website</label>
-              <input id="{fid}-company" name="company_website" type="text" tabindex="-1" autocomplete="off">
+              <label for="{fid}-gotcha">Company website</label>
+              <input id="{fid}-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
             </div>"""
 
 
@@ -773,7 +776,7 @@ def noscript_phones(trade: str) -> str:
             for info in TRADE_PHONES.values()
         )
         return f"""            <noscript>
-              <p>JavaScript is off, so this form cannot be sent. Call the line for the service you need:</p>
+              <p>If the form does not send, call the line for the service you need:</p>
               <ul class="list-plain">
 {items}
               </ul>
@@ -781,7 +784,7 @@ def noscript_phones(trade: str) -> str:
             </noscript>"""
     info = TRADE_PHONES[trade]
     return f"""            <noscript>
-              <p>JavaScript is off, so this form cannot be sent. Call <a href="tel:{info["tel"]}">{esc(info["display"])}</a>.</p>
+              <p>If the form does not send, call <a href="tel:{info["tel"]}">{esc(info["display"])}</a>.</p>
               <p>{esc(PHONE_DISCLAIMER)}</p>
             </noscript>"""
 
@@ -955,7 +958,7 @@ def build_home() -> None:
           <h2>Request a call back</h2>
           <p>Tell us what you need and an independent local contractor for that service can contact you. It's free, and there's no obligation to hire anyone.</p>
         </div>
-        <form class="form-panel callback-form" data-trade="general" method="post" novalidate>
+        <form class="form-panel callback-form" data-trade="general" action="{FORMSPREE_ENDPOINT}" method="post" novalidate>
           <div class="form-grid">
 {honeypot("home")}
             <div>
@@ -1101,9 +1104,10 @@ def build_service(svc: dict) -> None:
         <div>
           <h2>{esc(svc["form_h"])}</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="{slug}" method="post" novalidate>
+        <form class="form-panel callback-form" data-trade="{slug}" action="{FORMSPREE_ENDPOINT}" method="post" novalidate>
           <div class="form-grid">
 {honeypot(slug)}
+            <input type="hidden" name="service" value="{slug}">
             <div>
               <label for="{slug}-name">Your name</label>
               <input id="{slug}-name" name="name" type="text" autocomplete="name" required>
@@ -1219,7 +1223,7 @@ def build_privacy() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Privacy Policy</h1>
-      <p><em>Effective date: <span data-config="effective">Effective date to be posted before launch</span></em></p>
+      <p><em>Effective date: <span data-config="effective">{EFFECTIVE_DATE}</span></em></p>
       <p>Shoals Contractors ("we," "us") is an independent local referral service operated by <span data-config="entity">Shoals Contractors</span>. This policy explains what information we collect when you call or use our website, how we use it, and who we share it with.</p>
       <h2>Information we collect</h2>
       <ul class="list-plain">
@@ -1253,15 +1257,15 @@ def build_privacy() -> None:
       <h2>How long we keep it</h2>
       <p>{esc(RETENTION_COPY)}</p>
       <h2>Your choices</h2>
-      <p>You can ask us to tell you what information we have about you, correct it, or delete it, and you can ask us not to share future requests. You can revoke consent to calls or texts at any time by any reasonable means, including replying STOP to a text. Contact us at <span data-config="email-link">Contact email coming soon</span> or through the service phone numbers listed on this site.</p>
+      <p>You can ask us to tell you what information we have about you, correct it, or delete it, and you can ask us not to share future requests. You can revoke consent to calls or texts at any time by any reasonable means, including replying STOP to a text. Contact us at <span data-config="email-link">{MAILTO_LINK}</span> or through the service phone numbers listed on this site.</p>
       <h2>Children</h2>
       <p>This site is meant for adults looking for home services. We don't knowingly collect information from children under 13.</p>
       <h2>Changes</h2>
       <p>If we change this policy, we'll update the effective date above.</p>
       <h2>Contact</h2>
       <p><span data-config="entity">Shoals Contractors</span><br>
-      <span data-config="mail">Business mailing address coming soon</span><br>
-      <span data-config="email-link">Contact email coming soon</span><br>
+      Lauderdale &amp; Colbert counties, Alabama<br>
+      <span data-config="email-link">{MAILTO_LINK}</span><br>
       <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
       <div class="faq" id="faq">
         <h2>Privacy questions</h2>
@@ -1305,7 +1309,7 @@ def build_terms() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Terms of Use</h1>
-      <p><em>Effective date: <span data-config="effective">Effective date to be posted before launch</span></em></p>
+      <p><em>Effective date: <span data-config="effective">{EFFECTIVE_DATE}</span></em></p>
       <h2>Acceptance</h2>
       <p>By using this site or submitting a form, you agree to these Terms and our Privacy Policy.</p>
       <h2>What Shoals Contractors is</h2>
@@ -1334,8 +1338,8 @@ def build_terms() -> None:
       <p>If we change these terms, we'll update the effective date above.</p>
       <h2>Contact</h2>
       <p><span data-config="entity">Shoals Contractors</span><br>
-      <span data-config="mail">Business mailing address coming soon</span><br>
-      <span data-config="email-link">Contact email coming soon</span><br>
+      Lauderdale &amp; Colbert counties, Alabama<br>
+      <span data-config="email-link">{MAILTO_LINK}</span><br>
       <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
       <div class="faq" id="faq">
         <h2>Terms questions</h2>

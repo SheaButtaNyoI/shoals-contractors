@@ -148,9 +148,9 @@
   function renderConfigText(config) {
     var entity = filled(config.businessEntityName) ? config.businessEntityName : (config.inactiveEntityMessage || "Shoals Contractors");
     var year = filled(config.copyrightYear) ? config.copyrightYear : "2026";
-    var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Contact email coming soon");
-    var mail = filled(config.mailingAddress) ? config.mailingAddress : (config.inactiveMailMessage || "Business mailing address coming soon");
-    var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "Effective date to be posted before launch");
+    var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Email Shoals Contractors");
+    var mail = filled(config.mailingAddress) ? config.mailingAddress : "";
+    var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "December 22, 2026");
     var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
     var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
     var analytics = filled(config.analyticsProvider)
@@ -176,7 +176,18 @@
         a.textContent = config.contactEmail;
         el.appendChild(a);
       } else {
-        el.textContent = config.inactiveEmailMessage || "Contact email coming soon";
+        el.textContent = config.inactiveEmailMessage || "Email Shoals Contractors";
+      }
+    });
+
+    document.querySelectorAll("[data-config='mail']").forEach(function (el) {
+      var row = el.closest("p") || el;
+      if (filled(config.mailingAddress)) {
+        el.textContent = config.mailingAddress;
+        row.hidden = false;
+      } else {
+        el.textContent = "";
+        row.hidden = true;
       }
     });
 
@@ -257,9 +268,9 @@
       form.addEventListener("submit", function (event) {
         event.preventDefault();
         stampFormMeta(form, config, true);
-        var hp = form.querySelector("[name='company_website']");
+        var hp = form.querySelector("[name='_gotcha']");
         if (hp && hp.value) {
-          setStatus(form, "ok", "Thanks. If this was a real request, a local follow-up can happen after the callback inbox is connected.");
+          setStatus(form, "ok", "Thanks. If this was a real request, a local follow-up can happen after we review it.");
           return;
         }
 
@@ -285,6 +296,7 @@
         if (!endpoint && config.general && config.general.formEndpoint) {
           endpoint = String(config.general.formEndpoint).trim();
         }
+        if (!endpoint) endpoint = String(form.getAttribute("action") || "").trim();
 
         var payload = {
           name: fieldValue(form, "name"),
@@ -300,6 +312,7 @@
           consent_version: fieldValue(form, "consent_version"),
           page_url: fieldValue(form, "page_url"),
           submitted_at: fieldValue(form, "submitted_at"),
+          _gotcha: fieldValue(form, "_gotcha"),
           _subject: (slot && slot.subjectPrefix) || "[Shoals Contractors] Callback"
         };
 
@@ -307,7 +320,7 @@
           setStatus(
             form,
             "warn",
-            "This callback form is not connected to an inbox yet, so the request was not sent. Please keep this page and try again after form delivery is activated. No contractor has been contacted."
+            "The request could not be delivered. Please try again in a few minutes or call the number for your service."
           );
           return;
         }

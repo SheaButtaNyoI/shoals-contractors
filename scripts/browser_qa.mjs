@@ -112,7 +112,19 @@ for (const vp of VIEWPORTS) {
         disclosure && h1 && disclosure.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING
       );
       const telLinks = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute("href"));
-      const placeholders = document.body.innerText.includes("[NEED:") || document.body.innerText.includes("[PLACEHOLDER") || /\[[A-Z0-9 _:-]{3,}\]/.test(document.body.innerText);
+      const mailLinks = [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute("href"));
+      const visible = document.body.innerText.toLowerCase();
+      const placeholders = document.body.innerText.includes("[NEED:") || document.body.innerText.includes("[PLACEHOLDER") || /\[[A-Z0-9 _:-]{3,}\]/.test(document.body.innerText)
+        || visible.includes("coming soon")
+        || visible.includes("draft for legal review")
+        || visible.includes("to be posted before launch")
+        || visible.includes("not connected to an inbox yet");
+      const forms = [...document.querySelectorAll("form.callback-form")].map((form) => ({
+        action: form.getAttribute("action"),
+        method: (form.getAttribute("method") || "").toLowerCase(),
+        service: form.querySelector('[name="service"]') ? true : false,
+        gotcha: Boolean(form.querySelector('[name="_gotcha"]')),
+      }));
       const consent = document.querySelector('input[name="consent"]');
       const consentLabel = consent ? document.querySelector(`label[for="${consent.id}"]`) : null;
       const privacyLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /privacy\/?$/.test(a.getAttribute("href") || "")) : null;
@@ -148,6 +160,8 @@ for (const vp of VIEWPORTS) {
         overflow,
         disclosureBeforeH1,
         telLinks,
+        mailLinks,
+        forms,
         placeholders,
         consentChecked: consent ? consent.checked : null,
         consentRequired: consent ? consent.required : null,
@@ -180,6 +194,15 @@ for (const vp of VIEWPORTS) {
     }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
+    if (metrics.telLinks.some((href) => !/^tel:\+1\d{10}$/.test(href || ""))) {
+      failures.push(`${vp.name} ${route} invalid tel: link`);
+    }
+    if (!metrics.mailLinks.length || metrics.mailLinks.some((href) => href !== "mailto:info@shoalscontractors.com")) {
+      failures.push(`${vp.name} ${route} missing or invalid mailto link`);
+    }
+    if (metrics.forms.some((form) => form.action !== "https://formspree.io/f/mpprodnv" || form.method !== "post" || !form.service || !form.gotcha)) {
+      failures.push(`${vp.name} ${route} form is not wired for Formspree POST`);
+    }
     if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
     if (!metrics.disclaimers.length) failures.push(`${vp.name} ${route} phone disclaimer not rendered`);
     if (metrics.disclaimers.some((text) => text !== PHONE_DISCLAIMER)) {

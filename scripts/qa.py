@@ -265,7 +265,7 @@ def main() -> int:
         ROOT / "site-config.json",
         ROOT / "sitemap.xml",
         ROOT / "robots.txt",
-        ROOT / "CNAME.ready",
+        ROOT / "CNAME",
         ROOT / ".nojekyll",
         ROOT / "assets" / "css" / "site.css",
         ROOT / "assets" / "js" / "site.js",
@@ -274,11 +274,14 @@ def main() -> int:
         if not path.exists():
             fail(errors, f"missing file: {path.relative_to(ROOT)}")
 
-    cname = (ROOT / "CNAME.ready").read_text(encoding="utf-8").strip()
-    if cname != "shoalscontractors.com":
-        fail(errors, "CNAME.ready must contain shoalscontractors.com")
-    if (ROOT / "CNAME").exists():
-        fail(errors, "CNAME should not exist yet; keep CNAME.ready until DNS is pointed")
+    if not (ROOT / "CNAME").exists():
+        fail(errors, "CNAME must exist at repo root")
+    else:
+        cname = (ROOT / "CNAME").read_text(encoding="utf-8").strip()
+        if cname != "shoalscontractors.com":
+            fail(errors, "CNAME must contain shoalscontractors.com")
+    if (ROOT / "CNAME.ready").exists():
+        fail(errors, "CNAME.ready must be removed after launch rename")
 
     config = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
     config_js = (ROOT / "config.js").read_text(encoding="utf-8")
@@ -301,6 +304,20 @@ def main() -> int:
         fail(errors, "mainPhoneActive must stay false unless a separate main number exists")
     if config.get("mainPhone"):
         fail(errors, "mainPhone should stay empty unless a separate main number exists")
+    if config.get("contactEmail") != "info@shoalscontractors.com":
+        fail(errors, "site-config.json contactEmail must be info@shoalscontractors.com")
+    if "info@shoalscontractors.com" not in config_js:
+        fail(errors, "config.js missing contact email")
+    if config.get("effectiveDate") != "December 22, 2026":
+        fail(errors, "site-config.json effectiveDate must be December 22, 2026")
+    if "December 22, 2026" not in config_js:
+        fail(errors, "config.js missing effective date")
+    if (config.get("general") or {}).get("formEndpoint") != "https://formspree.io/f/mpprodnv":
+        fail(errors, "general formEndpoint must be the live Formspree URL")
+    if "https://formspree.io/f/mpprodnv" not in config_js:
+        fail(errors, "config.js missing Formspree endpoint")
+    if config.get("mailingAddress"):
+        fail(errors, "mailingAddress should stay empty until a P.O. box exists")
     if PHONE_DISCLAIMER not in site_js:
         fail(errors, "site.js must render the live-phone disclaimer")
     if "2026-12-22-v2" not in site_js:
@@ -319,6 +336,8 @@ def main() -> int:
             if field not in slot:
                 fail(errors, f"{key} missing {field}")
         want = EXPECTED_PHONES[key]
+        if slot.get("formEndpoint") != "https://formspree.io/f/mpprodnv":
+            fail(errors, f"{key} formEndpoint must be the live Formspree URL")
         if slot.get("phoneActive") is not True:
             fail(errors, f"{key} phoneActive must be true")
         if slot.get("phone") != want["phone"]:
@@ -337,7 +356,7 @@ def main() -> int:
         if ".git" in path.parts:
             continue
         if path.suffix.lower() not in {".html", ".css", ".js", ".json", ".xml", ".txt", ".md", ".svg", ".py", ".mjs"} and path.name not in {
-            "CNAME.ready",
+            "CNAME",
             ".nojekyll",
         }:
             continue
@@ -466,6 +485,17 @@ def main() -> int:
 
         if 'href="/' in html or "href='/" in html or 'src="/' in html:
             fail(errors, f"{page.relative_to(ROOT)} uses root-absolute paths")
+        lowered = html.lower()
+        for phrase in (
+            "coming soon",
+            "draft for legal review",
+            "to be posted before launch",
+            "not connected to an inbox yet",
+        ):
+            if phrase in lowered:
+                fail(errors, f"{page.relative_to(ROOT)} still contains placeholder copy: {phrase}")
+        if "mailto:info@shoalscontractors.com" not in html:
+            fail(errors, f"{page.relative_to(ROOT)} missing mailto contact link")
 
     form_pages = TRADE_PAGES + [ROOT / "index.html"]
     for page in form_pages:
@@ -477,7 +507,9 @@ def main() -> int:
             'name="phone"',
             'name="location"',
             'name="consent"',
-            'name="company_website"',
+            'name="_gotcha"',
+            'action="https://formspree.io/f/mpprodnv"',
+            'name="service"',
             'name="consent_version"',
             'name="page_url"',
             'name="submitted_at"',
@@ -524,6 +556,13 @@ def main() -> int:
         h1_match = re.search(r"<h1>.*?</h1>\s*<p class=\"hero-subline\">(.*?)</p>", html, flags=re.S)
         if not h1_match or h1_match.group(1) != REFERRAL_SUBLINE:
             fail(errors, f"{page.relative_to(ROOT)} missing referral subline directly under the H1")
+
+    for legal in (ROOT / "privacy" / "index.html", ROOT / "terms" / "index.html"):
+        legal_html = legal.read_text(encoding="utf-8")
+        if "December 22, 2026" not in legal_html:
+            fail(errors, f"{legal.relative_to(ROOT)} missing effective date December 22, 2026")
+        if "Business mailing address" in legal_html or "P.O." in legal_html:
+            fail(errors, f"{legal.relative_to(ROOT)} should omit mailing address until one exists")
 
     privacy = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     if "Independent local contractors" not in privacy:

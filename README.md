@@ -65,13 +65,13 @@ Each live `(256)` button or number is shown with this disclaimer:
 | `analytics` | GoatCounter provider, site code, and count endpoint |
 | `retentionPeriod` | How long form and call records are kept |
 | `callRecordingEnabled` | Set `true` only if calls are actually recorded |
-| `formEndpoint` | Formspree (or other) form URL; leave empty until the inbox is connected |
+| `formEndpoint` | Formspree form URL used by every callback form |
 
-Empty values render honest fallbacks such as “Contact email coming soon.” Homeowner-facing pages never show raw placeholder brackets.
+The live contact email is `info@shoalscontractors.com`. Mailing address stays omitted until a P.O. box exists. Homeowner-facing pages never show raw placeholder brackets.
 
 ### Forms
 
-Each service has `formEndpoint`, `tradeTag`, and `subjectPrefix`. When `formEndpoint` is empty, the callback form stays on the page and shows an honest “not connected yet” status instead of a fake success.
+Each service has `formEndpoint`, `tradeTag`, and `subjectPrefix`. Every callback form posts to Formspree, including the non-JavaScript fallback.
 
 Every form includes a required consent checkbox that is unchecked by default, plus hidden `consent_version`, `page_url`, and `submitted_at` fields filled by `site.js`.
 
@@ -87,15 +87,7 @@ Every HTML page loads the Shoals Contractors GoatCounter script:
 
 This repository includes `.nojekyll` so Pages serves the static files without Jekyll.
 
-`CNAME.ready` contains `shoalscontractors.com`. It is **not** named `CNAME` yet, so the GitHub Pages project preview can work before DNS is pointed.
-
-When the custom domain is ready, rename the file in one line:
-
-```bash
-mv CNAME.ready CNAME
-```
-
-Then commit and push. Point DNS for `shoalscontractors.com` at GitHub Pages after that rename.
+`CNAME` contains `shoalscontractors.com` so GitHub Pages can serve the custom domain. Point DNS for `shoalscontractors.com` at GitHub Pages.
 
 Canonical URLs in `sitemap.xml`, `robots.txt`, and page `<link rel="canonical">` tags use `https://shoalscontractors.com/`.
 

@@ -202,12 +202,13 @@
         <div>
           <h2>Request a call back about mobile home set-up</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="mobile-home-setup" method="post" novalidate>
+        <form class="form-panel callback-form" data-trade="mobile-home-setup" action="https://formspree.io/f/mpprodnv" method="post" novalidate>
           <div class="form-grid">
             <div class="hp" aria-hidden="true">
-              <label for="mobile-home-setup-company">Company website</label>
-              <input id="mobile-home-setup-company" name="company_website" type="text" tabindex="-1" autocomplete="off">
+              <label for="mobile-home-setup-gotcha">Company website</label>
+              <input id="mobile-home-setup-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
             </div>
+            <input type="hidden" name="service" value="mobile-home-setup">
             <div>
               <label for="mobile-home-setup-name">Your name</label>
               <input id="mobile-home-setup-name" name="name" type="text" autocomplete="name" required>
@@ -247,7 +248,7 @@
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
             <noscript>
-              <p>JavaScript is off, so this form cannot be sent. Call <a href="tel:+12565889975">(256) 588-9975</a>.</p>
+              <p>If the form does not send, call <a href="tel:+12565889975">(256) 588-9975</a>.</p>
               <p>Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.</p>
             </noscript>
           </div>
@@ -371,8 +372,7 @@
         <p>Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Before hiring, ask the contractor for their license, certification, or permit and check it with the issuing Alabama agency.</p>
         <div class="footer-contact">
           <p>Phone: <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
-          <p>Email: <span data-config="email-link">Contact email coming soon</span></p>
-          <p>Mail: <span data-config="mail">Business mailing address coming soon</span></p>
+          <p>Email: <span data-config="email-link"><a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a></span></p>
           <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
         </div>
       </div>
