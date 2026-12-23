@@ -578,6 +578,17 @@ textarea {
   color: #e8e2d6;
 }
 
+.footer-credit {
+  margin: 1.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #e8e2d6;
+}
+
+.footer-credit a {
+  color: #e8c9a8;
+}
+
 .footer-nav {
   display: flex;
   flex-wrap: wrap;

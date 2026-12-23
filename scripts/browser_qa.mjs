@@ -126,8 +126,9 @@ for (const vp of VIEWPORTS) {
         const host = a.closest("[data-phone-slot], [data-sticky-cta], [data-config='main-phone'], .footer-contact") || a.parentElement;
         return !(host && host.textContent.includes(expected.disclaimer));
       });
+      const footerCredit = document.querySelector(".footer-credit");
       const contrastSamples = [];
-      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps")].filter(Boolean);
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), footerCredit, footerCredit && footerCredit.querySelector("a")].filter(Boolean);
       for (const el of nodes) {
         const style = getComputedStyle(el);
         let bgEl = el;
@@ -162,6 +163,7 @@ for (const vp of VIEWPORTS) {
         consentVersion: document.querySelector('input[name="consent_version"]')?.value || "",
         contrastSamples,
         title: document.title,
+        footerCredit: footerCredit ? footerCredit.innerHTML.trim() : "",
       };
     }, { disclaimer: PHONE_DISCLAIMER });
 
@@ -173,6 +175,9 @@ for (const vp of VIEWPORTS) {
     if (metrics.privacyLink === false) failures.push(`${vp.name} ${route} consent missing Privacy Policy link`);
     if (metrics.termsLink === false) failures.push(`${vp.name} ${route} consent missing Terms of Use link`);
     if (!metrics.goat) failures.push(`${vp.name} ${route} GoatCounter script missing`);
+    if (metrics.footerCredit !== 'Managed by ProjectCrewAI · <a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>') {
+      failures.push(`${vp.name} ${route} footer credit missing or altered`);
+    }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
     if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
@@ -275,6 +280,8 @@ const pairs = [
   ["#E8E2D6", "#15232E"],
   ["#A84018", "#F8F7F4"],
   ["#3D4A54", "#FFFFFF"],
+  ["#E8E2D6", "#15232E"],
+  ["#E8C9A8", "#15232E"],
 ];
 for (const [fg, bg] of pairs) {
   const ratio = contrast(fg, bg);

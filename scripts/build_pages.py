@@ -23,6 +23,10 @@ FOOTER_LICENSES = (
     "license number. Before hiring, ask the contractor for their license, certification, or permit "
     "and check it with the issuing Alabama agency."
 )
+FOOTER_CREDIT = (
+    'Managed by ProjectCrewAI · '
+    '<a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>'
+)
 CONSENT_TCPA = (
     "I agree that Shoals Contractors and the independent local contractor(s) it refers my request to "
     "may contact me about my request at the phone number I provided, including by calls and text "
@@ -711,6 +715,9 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
           <li><a href="{p}terms/">Terms of Use</a></li>
         </ul>
       </div>
+    </div>
+    <div class="wrap">
+      <p class="footer-credit">{FOOTER_CREDIT}</p>
     </div>
   </footer>
   <div class="sticky-bar" data-sticky-cta>

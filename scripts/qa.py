@@ -95,6 +95,15 @@ HASH_CHECKS = [
     (14, "cdd678b8b9e9f43be0427a813b63f38320bf73ab8f75e28bc3b3ce435b238ad1", False),
     (13, "f703c7ab445848dde0769174c89ebc33573ecda3fe945cd3bd4c53e386617feb", False),
 ]
+FOOTER_CREDIT = (
+    'Managed by ProjectCrewAI · '
+    '<a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>'
+)
+ALLOWED_CREDIT_FILES = {
+    "scripts/qa.py",
+    "scripts/build_pages.py",
+    "scripts/browser_qa.mjs",
+}
 FORBIDDEN = [
     r"555-",
     r"PostalAddress",
@@ -333,9 +342,25 @@ def main() -> int:
         }:
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
-        hit = hashed_hit(text)
+        scan_text = text
+        rel = str(path.relative_to(ROOT))
+        if path.suffix.lower() == ".html":
+            footer_match = re.search(r'<footer class="site-footer">.*?</footer>', text, flags=re.S)
+            if not footer_match or FOOTER_CREDIT not in footer_match.group(0):
+                fail(errors, f"{rel} missing intentional footer credit")
+            if text.count(FOOTER_CREDIT) != 1:
+                fail(errors, f"{rel} must contain the footer credit exactly once")
+            scan_text = text.replace(FOOTER_CREDIT, "")
+        elif rel in ALLOWED_CREDIT_FILES:
+            scan_text = (
+                text.replace(FOOTER_CREDIT, "")
+                .replace("Managed by ProjectCrewAI", "")
+                .replace("https://projectcrewai.io", "")
+                .replace("projectcrewai.io", "")
+            )
+        hit = hashed_hit(scan_text)
         if hit:
-            fail(errors, f"blocked brand or personal-name hash {hit} in {path.relative_to(ROOT)}")
+            fail(errors, f"blocked brand or personal-name hash {hit} in {rel}")
         if path.suffix.lower() in {".py", ".mjs"}:
             continue
         for pattern in FORBIDDEN:
