@@ -1,0 +1,316 @@
+(function () {
+  function ready(fn) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", fn);
+    } else {
+      fn();
+    }
+  }
+
+  function digits(phone) {
+    return String(phone || "").replace(/\D/g, "");
+  }
+
+  function isLivePhone(slot) {
+    if (!slot) return false;
+    var d = digits(slot.phone);
+    return slot.phoneActive === true && d.length >= 10;
+  }
+
+  function telHref(slot) {
+    var d = digits(slot.phone);
+    if (d.length === 10) d = "1" + d;
+    return "tel:+" + d;
+  }
+
+  function displayPhone(slot) {
+    return slot.phoneDisplay || slot.phone;
+  }
+
+  function tradeKey() {
+    return document.body.getAttribute("data-trade") || "general";
+  }
+
+  function getSlot(config, key) {
+    if (key === "general") {
+      return {
+        phone: config.mainPhone || "",
+        phoneDisplay: config.mainPhoneDisplay || "",
+        phoneActive: config.mainPhoneActive === true,
+        formEndpoint: (config.general && config.general.formEndpoint) || "",
+        tradeTag: (config.general && config.general.tradeTag) || "general",
+        subjectPrefix: (config.general && config.general.subjectPrefix) || "[Shoals Contractors] General callback"
+      };
+    }
+    return (config.services && config.services[key]) || null;
+  }
+
+  function filled(value) {
+    return String(value || "").trim().length > 0;
+  }
+
+  function fillTowns(config) {
+    var towns = config.towns || [];
+    document.querySelectorAll("datalist[data-town-list]").forEach(function (list) {
+      if (list.options.length) return;
+      towns.forEach(function (town) {
+        var opt = document.createElement("option");
+        opt.value = town;
+        list.appendChild(opt);
+      });
+    });
+    document.querySelectorAll("select[data-town-select]").forEach(function (select) {
+      if (select.options.length > 1) return;
+      towns.forEach(function (town) {
+        var opt = document.createElement("option");
+        opt.value = town;
+        opt.textContent = town;
+        select.appendChild(opt);
+      });
+    });
+  }
+
+  function renderPhones(config) {
+    var key = tradeKey();
+    var inactive = config.inactivePhoneMessage || "Local (256) call line activating soon — request a free callback below";
+
+    document.querySelectorAll("[data-phone-slot]").forEach(function (el) {
+      var slotKey = el.getAttribute("data-phone-slot") || key;
+      var slot = getSlot(config, slotKey);
+      var live = isLivePhone(slot);
+      var compact = el.hasAttribute("data-phone-compact");
+      el.innerHTML = "";
+
+      if (live) {
+        var a = document.createElement("a");
+        a.className = "btn btn-primary";
+        a.href = telHref(slot);
+        a.textContent = (el.getAttribute("data-call-label") || "Call") + " " + displayPhone(slot);
+        if (!compact) {
+          var p = document.createElement("p");
+          p.textContent = "Call:";
+          el.appendChild(p);
+        }
+        el.appendChild(a);
+      } else {
+        var banner = document.createElement("p");
+        banner.className = "phone-status";
+        banner.textContent = inactive;
+        var jump = document.createElement("a");
+        jump.className = "btn btn-primary";
+        jump.href = "#callback";
+        jump.textContent = "Request a call back";
+        el.appendChild(banner);
+        if (!compact) el.appendChild(jump);
+      }
+    });
+
+    document.querySelectorAll("[data-sticky-cta]").forEach(function (el) {
+      var slot = getSlot(config, key);
+      el.innerHTML = "";
+      var a = document.createElement("a");
+      a.className = "btn btn-primary";
+      if (isLivePhone(slot) && key !== "general") {
+        a.href = telHref(slot);
+        a.textContent = "Call " + displayPhone(slot);
+      } else {
+        a.href = document.getElementById("callback") ? "#callback" : ((document.body.getAttribute("data-home") || "./") + "#callback");
+        a.textContent = "Request a call back";
+      }
+      el.appendChild(a);
+    });
+  }
+
+  function setText(selector, value) {
+    document.querySelectorAll(selector).forEach(function (el) {
+      el.textContent = value;
+    });
+  }
+
+  function renderConfigText(config) {
+    var entity = filled(config.businessEntityName) ? config.businessEntityName : (config.inactiveEntityMessage || "Shoals Contractors");
+    var year = filled(config.copyrightYear) ? config.copyrightYear : "2026";
+    var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Contact email coming soon");
+    var mail = filled(config.mailingAddress) ? config.mailingAddress : (config.inactiveMailMessage || "Business mailing address coming soon");
+    var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "Effective date to be posted before launch");
+    var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
+    var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
+    var analytics = filled(config.analyticsProvider) ? config.analyticsProvider : "our hosting provider's standard logs";
+    var retention = filled(config.retentionPeriod) ? config.retentionPeriod : (config.inactiveRetentionMessage || "only as long as needed for the purposes in this policy");
+
+    setText("[data-config='entity']", entity);
+    setText("[data-config='year']", year);
+    setText("[data-config='email']", email);
+    setText("[data-config='mail']", mail);
+    setText("[data-config='effective']", effective);
+    setText("[data-config='formProvider']", formProvider);
+    setText("[data-config='callProvider']", callProvider);
+    setText("[data-config='analytics']", analytics);
+    setText("[data-config='retention']", retention);
+
+    document.querySelectorAll("[data-config='email-link']").forEach(function (el) {
+      if (filled(config.contactEmail)) {
+        el.innerHTML = "";
+        var a = document.createElement("a");
+        a.href = "mailto:" + config.contactEmail;
+        a.textContent = config.contactEmail;
+        el.appendChild(a);
+      } else {
+        el.textContent = config.inactiveEmailMessage || "Contact email coming soon";
+      }
+    });
+
+    document.querySelectorAll("[data-config='main-phone']").forEach(function (el) {
+      var slot = {
+        phone: config.mainPhone,
+        phoneDisplay: config.mainPhoneDisplay,
+        phoneActive: config.mainPhoneActive
+      };
+      el.innerHTML = "";
+      if (isLivePhone(slot)) {
+        var a = document.createElement("a");
+        a.href = telHref(slot);
+        a.textContent = displayPhone(slot);
+        el.appendChild(a);
+      } else {
+        var services = config.services || {};
+        var live = Object.keys(services).filter(function (k) { return isLivePhone(services[k]); });
+        if (live.length) {
+          live.forEach(function (k, i) {
+            if (i) el.appendChild(document.createTextNode(" · "));
+            var a = document.createElement("a");
+            a.href = telHref(services[k]);
+            a.textContent = (services[k].shortName || k) + " " + displayPhone(services[k]);
+            el.appendChild(a);
+          });
+        } else {
+          el.textContent = config.inactivePhoneMessage || "Local (256) call line activating soon — request a free callback below";
+        }
+      }
+    });
+
+    document.querySelectorAll("[data-recording-copy]").forEach(function (el) {
+      if (config.callRecordingEnabled) {
+        el.textContent = "Calls may be recorded. If so, you'll hear a notice at the start of the call.";
+      } else {
+        el.textContent = "Calls are not recorded.";
+      }
+    });
+  }
+
+  function setStatus(form, state, message) {
+    var status = form.querySelector(".form-status");
+    if (!status) return;
+    status.dataset.state = state;
+    status.textContent = message;
+  }
+
+  function fieldValue(form, name) {
+    var el = form.elements[name];
+    if (!el) return "";
+    if (el instanceof RadioNodeList || (el.length && el[0] && el[0].type === "radio")) {
+      return el.value || "";
+    }
+    return (el.value || "").trim();
+  }
+
+  function bindForms(config) {
+    document.querySelectorAll("form.callback-form").forEach(function (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var hp = form.querySelector("[name='company_website']");
+        if (hp && hp.value) {
+          setStatus(form, "ok", "Thanks. If this was a real request, a local follow-up can happen after the callback inbox is connected.");
+          return;
+        }
+
+        if (!form.checkValidity()) {
+          form.reportValidity();
+          setStatus(form, "error", "Please complete every required field, including the consent checkbox.");
+          return;
+        }
+
+        var key = form.getAttribute("data-trade") || tradeKey();
+        if (key === "general" && form.elements.service) {
+          var chosen = form.elements.service.value;
+          if (chosen && chosen !== "general") key = chosen;
+        }
+        var slot = getSlot(config, key) || getSlot(config, "general");
+        var endpoint = "";
+        if (slot && slot.formEndpoint) endpoint = String(slot.formEndpoint).trim();
+        if (!endpoint && config.general && config.general.formEndpoint) {
+          endpoint = String(config.general.formEndpoint).trim();
+        }
+
+        var payload = {
+          name: fieldValue(form, "name"),
+          phone: fieldValue(form, "phone"),
+          location: fieldValue(form, "location"),
+          urgency: fieldValue(form, "urgency"),
+          details: fieldValue(form, "details"),
+          service: fieldValue(form, "service") || key,
+          extra: fieldValue(form, "extra"),
+          trade: (slot && slot.tradeTag) || key,
+          consent: "yes",
+          _subject: (slot && slot.subjectPrefix) || "[Shoals Contractors] Callback"
+        };
+
+        if (!endpoint) {
+          setStatus(
+            form,
+            "warn",
+            "This callback form is not connected to an inbox yet, so the request was not sent. Please keep this page and try again after form delivery is activated. No contractor has been contacted."
+          );
+          return;
+        }
+
+        setStatus(form, "ok", "Sending your request…");
+        fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("submit failed");
+            form.reset();
+            setStatus(
+              form,
+              "ok",
+              "Thanks. Your request was received and will be passed to an independent local contractor for that service. If it's urgent, calling the number for your service is usually faster."
+            );
+          })
+          .catch(function () {
+            setStatus(
+              form,
+              "error",
+              "The request could not be delivered. Please try again in a few minutes. No contractor has been contacted from this failed attempt."
+            );
+          });
+      });
+    });
+  }
+
+  function bindNav() {
+    var toggle = document.querySelector(".nav-toggle");
+    var nav = document.querySelector(".site-nav");
+    if (!toggle || !nav) return;
+    toggle.addEventListener("click", function () {
+      var open = nav.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  }
+
+  ready(function () {
+    bindNav();
+    var start = window.SHOALS_CONFIG_READY || Promise.resolve(window.SHOALS_CONFIG || {});
+    start.then(function (config) {
+      fillTowns(config);
+      renderPhones(config);
+      renderConfigText(config);
+      bindForms(config);
+    });
+  });
+})();
