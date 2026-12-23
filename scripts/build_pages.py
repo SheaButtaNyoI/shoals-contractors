@@ -23,10 +23,71 @@ FOOTER_LICENSES = (
     "license number. Before hiring, ask the contractor for their license, certification, or permit "
     "and check it with the issuing Alabama agency."
 )
-CONSENT_HOME = (
-    "I agree that Shoals Contractors may share my name, phone number, and request details with an "
-    "independent local contractor for the service I chose, and that the contractor may call me about "
-    "my request."
+CONSENT_TCPA = (
+    "I agree that Shoals Contractors and the independent local contractor(s) it refers my request to "
+    "may contact me about my request at the phone number I provided, including by calls and text "
+    "messages, which may be sent using automated technology or an artificial or prerecorded voice. "
+    "Consent is not a condition of any purchase. Message and data rates may apply. I can revoke "
+    "consent at any time by any reasonable means, including replying STOP to a text."
+)
+REFERRAL_SUBLINE = (
+    "Referral only — Shoals Contractors connects homeowners with independent, third-party local "
+    "contractors and does not perform work or hold a trade license."
+)
+HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Counties"
+SEPTIC_H1 = "Septic Pumping & Service Referrals in Lauderdale & Colbert Counties"
+GOATCOUNTER_SCRIPT = (
+    '  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" '
+    'async src="https://gc.zgo.at/count.js"></script>'
+)
+CONSENT_VERSION = "2026-12-22-v2"
+HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
+PHONE_DISCLAIMER = (
+    "Calls to this number are routed to an independent local contractor or to our referral line. "
+    "Shoals Contractors is a referral service, not the contractor."
+)
+TRADE_PHONES = {
+    "mobile-home-setup": {"label": "Mobile home set-up", "display": "(256) 588-9975", "tel": "+12565889975"},
+    "boat-docks": {"label": "Boat docks", "display": "(256) 607-8224", "tel": "+12566078224"},
+    "septic": {"label": "Septic", "display": "(256) 314-9525", "tel": "+12563149525"},
+    "water-wells": {"label": "Water wells", "display": "(256) 818-3536", "tel": "+12568183536"},
+    "wildlife-removal": {"label": "Wildlife removal", "display": "(256) 871-4073", "tel": "+12568714073"},
+}
+NOT_FOUND_BASE_SCRIPT = """  <script>
+    (function () {
+      var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
+      document.write('<base href="' + prefix + '">');
+      document.write('<link rel="icon" href="' + prefix + 'assets/favicon.svg" type="image/svg+xml">');
+      document.write('<link rel="preconnect" href="https://fonts.googleapis.com">');
+      document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+      document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap" media="print" onload="this.media=\\'all\\'">');
+      document.write('<link rel="stylesheet" href="' + prefix + 'assets/css/site.css">');
+      document.addEventListener('DOMContentLoaded', function () {
+        var img = document.querySelector('.brand img');
+        if (img) img.src = prefix + 'assets/favicon.svg';
+      });
+    })();
+  </script>"""
+NOT_FOUND_BOOT_SCRIPT = """  <script>
+    (function () {
+      var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
+      document.write('<script src="' + prefix + 'config.js"><\\/script>');
+      document.write('<script src="' + prefix + 'assets/js/site.js"><\\/script>');
+    })();
+  </script>"""
+RETENTION_COPY = (
+    "We keep form requests and call records for up to 24 months, and consent records for 4 years, "
+    "then delete them."
+)
+SHARE_COPY = (
+    "We do not sell your personal information for money to unrelated third parties. We share your "
+    "request with independent local contractors so they can respond to you. Those contractors may "
+    "pay us a flat advertising or referral fee. We do not share your information for their unrelated "
+    "marketing."
+)
+GOOGLE_FONTS_COPY = (
+    "Our pages load fonts from Google Fonts, so Google receives your IP address and browser "
+    "information when a page loads."
 )
 
 TOWNS = [
@@ -266,7 +327,7 @@ SERVICES = [
         "title": "Septic Pumping, Cleaning & Service | Lauderdale & Colbert County AL",
         "meta": "Connect with independent local septic pumping and service pros in rural Lauderdale and Colbert counties, including Killen, Rogersville, Tuscumbia, and Sheffield. Free referral. AOWB licensing explained.",
         "disclosure": HOME_DISCLOSURE + " Septic requests are passed to independent local septic professionals; in Alabama, septic work is done by Alabama Onsite Wastewater Board (AOWB) licensees.",
-        "h1": "Septic Pumping, Cleaning & Service in Lauderdale & Colbert Counties",
+        "h1": SEPTIC_H1,
         "call_label": "Call about septic service",
         "intro": [
             "A lot of Shoals homes outside the towns are on septic. In Lauderdale County, about half of occupied homes use a septic system (Census, 2025), and much of the county's population lives outside the incorporated towns. If your tank is due for pumping, drains are slow, or you're selling a home and need the system checked, this page explains what to expect and how to reach an independent local septic professional.",
@@ -593,8 +654,10 @@ def nav(depth: int, current: str) -> str:
     return "\n".join(lis)
 
 
-def header(depth: int, current: str, disclosure: str) -> str:
+def header(depth: int, current: str, disclosure: str, logo_src: str | None = None) -> str:
     p = prefix(depth)
+    src = f"{p}assets/favicon.svg" if logo_src is None else logo_src
+    img = f'<img src="{src}" width="36" height="36" alt="">' if src else '<img width="36" height="36" alt="">'
     return f"""  <a class="skip-link" href="#main">Skip to content</a>
   <div class="compliance-bar">
     <div class="wrap">
@@ -609,7 +672,7 @@ def header(depth: int, current: str, disclosure: str) -> str:
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="{p}">
-        <img src="{p}assets/favicon.svg" width="36" height="36" alt="">
+        {img}
         <span class="brand-text">Shoals Contractors <small>Lauderdale &amp; Colbert counties</small></span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
@@ -622,7 +685,7 @@ def header(depth: int, current: str, disclosure: str) -> str:
   </header>"""
 
 
-def footer(depth: int, callback_href: str = "#callback") -> str:
+def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = True) -> str:
     p = prefix(depth)
     return f"""  <footer class="site-footer">
     <div class="wrap footer-grid">
@@ -653,8 +716,7 @@ def footer(depth: int, callback_href: str = "#callback") -> str:
   <div class="sticky-bar" data-sticky-cta>
     <a class="btn btn-primary" href="{callback_href}">Request a call back</a>
   </div>
-  <script src="{p}config.js"></script>
-  <script src="{p}assets/js/site.js"></script>"""
+{NOT_FOUND_BOOT_SCRIPT if not boot_scripts else f'  <script src="{p}config.js"></script>\n  <script src="{p}assets/js/site.js"></script>'}"""
 
 
 def town_badges(depth: int) -> str:
@@ -672,27 +734,89 @@ def honeypot(fid: str) -> str:
             </div>"""
 
 
-def consent_box(fid: str, depth: int, text: str) -> str:
+def hidden_consent_fields() -> str:
+    return f"""            <input type="hidden" name="consent_version" value="{CONSENT_VERSION}">
+            <input type="hidden" name="page_url" value="">
+            <input type="hidden" name="submitted_at" value="">"""
+
+
+def consent_box(fid: str, depth: int) -> str:
     p = prefix(depth)
     return f"""            <div class="consent">
               <input id="{fid}-consent" name="consent" type="checkbox" required>
-              <label for="{fid}-consent">{esc(text)} See our <a href="{p}privacy/">Privacy Policy</a>.</label>
+              <label for="{fid}-consent">{esc(CONSENT_TCPA)} I have read the <a href="{p}privacy/">Privacy Policy</a> and agree to the <a href="{p}terms/">Terms of Use</a>.</label>
             </div>"""
 
 
-def page_shell(depth: int, title: str, meta: str, canonical: str, schema: str, body_attrs: str, inner: str) -> str:
+def social_meta(title: str, meta: str, canonical: str) -> str:
+    return f"""  <meta property="og:title" content="{esc(title)}">
+  <meta property="og:description" content="{esc(meta)}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="{canonical}">
+  <meta property="og:site_name" content="Shoals Contractors">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{esc(title)}">
+  <meta name="twitter:description" content="{esc(meta)}">"""
+
+
+def noscript_phones(trade: str) -> str:
+    if trade == "general":
+        items = "\n".join(
+            f'              <li><a href="tel:{info["tel"]}">{esc(info["label"])} {esc(info["display"])}</a></li>'
+            for info in TRADE_PHONES.values()
+        )
+        return f"""            <noscript>
+              <p>JavaScript is off, so this form cannot be sent. Call the line for the service you need:</p>
+              <ul class="list-plain">
+{items}
+              </ul>
+              <p>{esc(PHONE_DISCLAIMER)}</p>
+            </noscript>"""
+    info = TRADE_PHONES[trade]
+    return f"""            <noscript>
+              <p>JavaScript is off, so this form cannot be sent. Call <a href="tel:{info["tel"]}">{esc(info["display"])}</a>.</p>
+              <p>{esc(PHONE_DISCLAIMER)}</p>
+            </noscript>"""
+
+
+def page_shell(
+    depth: int,
+    title: str,
+    meta: str,
+    canonical: str,
+    schema: str,
+    body_attrs: str,
+    inner: str,
+    *,
+    indexable: bool = True,
+) -> str:
     p = prefix(depth)
+    head_start = f"""  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">"""
+    if not indexable:
+        head_start = f"""  <meta charset="utf-8">
+{NOT_FOUND_BASE_SCRIPT}
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">"""
+    canonical_tag = f'  <link rel="canonical" href="{canonical}">\n' if indexable else ""
+    social = f"{social_meta(title, meta, canonical)}\n" if indexable else ""
+    assets = (
+        f"""  <link rel="icon" href="{p}assets/favicon.svg" type="image/svg+xml">
+{fonts()}
+  <link rel="stylesheet" href="{p}assets/css/site.css">"""
+        if indexable
+        else """  <noscript>
+    <link rel="stylesheet" href="./assets/css/site.css">
+  </noscript>"""
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+{head_start}
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(meta)}">
-  <link rel="canonical" href="{canonical}">
-  <link rel="icon" href="{p}assets/favicon.svg" type="image/svg+xml">
-{fonts()}
-  <link rel="stylesheet" href="{p}assets/css/site.css">
+{canonical_tag}{social}{assets}
+{GOATCOUNTER_SCRIPT}
   <script type="application/ld+json">
 {schema}
   </script>
@@ -750,10 +874,10 @@ def build_home() -> None:
         for q, a in faqs
     )
     inner = f"""{header(0, "home", HOME_DISCLOSURE)}
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap">
-        <h1>Shoals Home Services: Local Contractors for Lauderdale &amp; Colbert Counties</h1>
+        <h1>{esc(HOME_H1)}</h1>
         <p class="lede">Need a mobile home set, a dock repaired, a septic tank pumped, a well pump fixed, or bats out of the attic? Pick the service below. Calling or sending the form is free, and your request goes to an independent local contractor who does that kind of work.</p>
       </div>
     </section>
@@ -824,7 +948,7 @@ def build_home() -> None:
           <h2>Request a call back</h2>
           <p>Tell us what you need and an independent local contractor for that service can contact you. It's free, and there's no obligation to hire anyone.</p>
         </div>
-        <form class="form-panel callback-form" data-trade="general" novalidate>
+        <form class="form-panel callback-form" data-trade="general" method="post" novalidate>
           <div class="form-grid">
 {honeypot("home")}
             <div>
@@ -845,7 +969,7 @@ def build_home() -> None:
             </div>
             <div>
               <label for="home-phone">Phone number</label>
-              <input id="home-phone" name="phone" type="tel" autocomplete="tel" required>
+              <input id="home-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
             </div>
             <div>
               <label for="home-location">Town or ZIP</label>
@@ -863,9 +987,11 @@ def build_home() -> None:
               <label for="home-details">Anything the contractor should know? (optional)</label>
               <textarea id="home-details" name="details" maxlength="600"></textarea>
             </div>
-{consent_box("home", 0, CONSENT_HOME)}
+{hidden_consent_fields()}
+{consent_box("home", 0)}
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
+{noscript_phones("general")}
             <p class="note">Shoals Contractors is an independent referral service and does not perform contracting work.</p>
           </div>
         </form>
@@ -875,7 +1001,7 @@ def build_home() -> None:
 {footer(0)}"""
     html = page_shell(
         0,
-        "Shoals Contractors | Local Home Service Referrals, Lauderdale & Colbert County AL",
+        HOME_TITLE,
         "Find independent local contractors for mobile home set-up, boat docks, septic, water wells, and wildlife removal in Lauderdale and Colbert counties, Alabama. Free referral service.",
         "https://shoalscontractors.com/",
         schema_block(
@@ -936,11 +1062,9 @@ def build_service(svc: dict) -> None:
     if svc.get("job_type_label"):
         job_type = f"""            <div>
               <label for="{slug}-jobtype">{esc(svc["job_type_label"])}</label>
-              <input id="{slug}-jobtype" name="service" type="text">
+              <input id="{slug}-jobtype" name="job_type" type="text">
             </div>"""
-    urgency = ""
-    if slug != "boat-docks":
-        urgency = f"""            <fieldset>
+    urgency = f"""            <fieldset>
               <legend>Urgent or routine</legend>
               <div class="radio-row">
                 <label><input type="radio" name="urgency" value="Urgent" required> Urgent</label>
@@ -949,11 +1073,12 @@ def build_service(svc: dict) -> None:
             </fieldset>"""
     intro = "\n".join(f"        <p>{esc(p)}</p>" for p in svc["intro"])
     inner = f"""{header(1, slug, svc["disclosure"])}
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
           <h1>{esc(svc["h1"])}</h1>
+          <p class="hero-subline">{esc(REFERRAL_SUBLINE)}</p>
           <div class="hero-actions">
             <a class="btn btn-secondary" href="#callback">Request a call back</a>
           </div>
@@ -969,7 +1094,7 @@ def build_service(svc: dict) -> None:
         <div>
           <h2>{esc(svc["form_h"])}</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="{slug}" novalidate>
+        <form class="form-panel callback-form" data-trade="{slug}" method="post" novalidate>
           <div class="form-grid">
 {honeypot(slug)}
             <div>
@@ -978,7 +1103,7 @@ def build_service(svc: dict) -> None:
             </div>
             <div>
               <label for="{slug}-phone">Phone number</label>
-              <input id="{slug}-phone" name="phone" type="tel" autocomplete="tel" required>
+              <input id="{slug}-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
             </div>
             <div>
               <label for="{slug}-location">Town or ZIP</label>
@@ -992,9 +1117,11 @@ def build_service(svc: dict) -> None:
               <label for="{slug}-details">{esc(svc["details_label"])}</label>
               <textarea id="{slug}-details" name="details" maxlength="600"></textarea>
             </div>
-{consent_box(slug, 1, svc["consent"])}
+{hidden_consent_fields()}
+{consent_box(slug, 1)}
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
+{noscript_phones(slug)}
           </div>
         </form>
       </div>
@@ -1079,20 +1206,20 @@ def build_privacy() -> None:
         ("Who do you share form details with?",
          "Independent local contractors for the service you asked about, so they can contact you about your request."),
         ("Do you sell personal information?",
-         "We do not sell your personal information."),
+         SHARE_COPY),
     ]
     inner = f"""{header(1, "privacy", HOME_DISCLOSURE)}
-  <main id="main" class="section legal">
+  <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Privacy Policy</h1>
       <p><em>Effective date: <span data-config="effective">Effective date to be posted before launch</span></em></p>
-      <p><em>Draft for legal review.</em></p>
       <p>Shoals Contractors ("we," "us") is an independent local referral service operated by <span data-config="entity">Shoals Contractors</span>. This policy explains what information we collect when you call or use our website, how we use it, and who we share it with.</p>
       <h2>Information we collect</h2>
       <ul class="list-plain">
-        <li><strong>Information you give us on a form:</strong> your name, phone number, town or ZIP, the service you need, whether it's urgent, and anything you choose to write in the details box.</li>
+        <li><strong>Information you give us on a form:</strong> your name, phone number, town or ZIP, the service you need, whether it's urgent, anything you choose to write in the details box, and consent records such as the consent version, page URL, and submission time.</li>
         <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Calls are not recorded.</span></li>
-        <li><strong>Website information:</strong> basic technical information such as browser type, pages visited, and the page or search that brought you here, collected through <span data-config="analytics">our hosting provider's standard logs</span>.</li>
+        <li><strong>Website information:</strong> basic technical information such as browser type, pages visited, and the page or search that brought you here, collected through GoatCounter, a privacy-friendly, cookieless website analytics service, and through GitHub Pages hosting logs.</li>
+        <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
       </ul>
       <p>Please don't send sensitive information, such as payment details or Social Security numbers, through our forms. We don't ask for payment.</p>
       <h2>How we use it</h2>
@@ -1100,21 +1227,26 @@ def build_privacy() -> None:
         <li>To pass your request to an independent local contractor for the service you chose.</li>
         <li>To return your call or follow up about your request.</li>
         <li>To count and review calls and requests, so we know which services homeowners use.</li>
+        <li>To keep a record of consent when you submit a form.</li>
         <li>To prevent spam and misuse of the site.</li>
       </ul>
       <h2>Who we share it with</h2>
       <ul class="list-plain">
         <li><strong>Independent local contractors</strong> for the service you asked about, so they can contact you about your request.</li>
-        <li><strong>Service providers</strong> that run our website, forms, and phone lines, such as <span data-config="formProvider">the form provider, once connected</span> and <span data-config="callProvider">the phone provider, once connected</span>.</li>
+        <li><strong>Formspree, Inc.</strong> processes quote form submissions.</li>
+        <li><strong>Twilio Inc.</strong> provides phone and call routing.</li>
+        <li><strong>GitHub Pages / GitHub, Inc.</strong> hosts this website. GitHub Pages (GitHub, Inc.) receives standard hosting logs.</li>
+        <li><strong>GoatCounter</strong> provides privacy-friendly, cookieless website analytics.</li>
+        <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
         <li><strong>When required by law,</strong> or to protect our rights or the safety of others.</li>
       </ul>
-      <p>We do not sell your personal information.</p>
+      <p>{esc(SHARE_COPY)}</p>
       <h2>Calls and recording</h2>
       <p data-recording-copy>Calls are not recorded.</p>
       <h2>How long we keep it</h2>
-      <p>We keep form requests and call records only as long as needed for the purposes above, then delete them. Retention window: <span data-config="retention">only as long as needed for the purposes in this policy</span>.</p>
+      <p>{esc(RETENTION_COPY)}</p>
       <h2>Your choices</h2>
-      <p>You can ask us to tell you what information we have about you, correct it, or delete it, and you can ask us not to share future requests. Contact us at <span data-config="email-link">Contact email coming soon</span> or <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span>.</p>
+      <p>You can ask us to tell you what information we have about you, correct it, or delete it, and you can ask us not to share future requests. You can revoke consent to calls or texts at any time by any reasonable means, including replying STOP to a text. Contact us at <span data-config="email-link">Contact email coming soon</span> or through the service phone numbers listed on this site.</p>
       <h2>Children</h2>
       <p>This site is meant for adults looking for home services. We don't knowingly collect information from children under 13.</p>
       <h2>Changes</h2>
@@ -1132,7 +1264,7 @@ def build_privacy() -> None:
         </details>
         <details>
           <summary>Do you sell personal information?</summary>
-          <p>We do not sell your personal information.</p>
+          <p>{esc(SHARE_COPY)}</p>
         </details>
       </div>
     </div>
@@ -1160,30 +1292,37 @@ def build_terms() -> None:
         ("Is Shoals Contractors a party to my contractor agreement?",
          "We are not a party to any agreement between you and a contractor. The contractor is responsible for their own prices, scheduling, permits, work, and warranties."),
         ("Which law governs these terms?",
-         "These terms are governed by the laws of the State of Alabama."),
+         "These Terms are governed by Alabama law. Any dispute will be brought in the state or federal courts located in Lauderdale County, Alabama, unless applicable law requires otherwise."),
     ]
     inner = f"""{header(1, "terms", HOME_DISCLOSURE)}
-  <main id="main" class="section legal">
+  <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Terms of Use</h1>
       <p><em>Effective date: <span data-config="effective">Effective date to be posted before launch</span></em></p>
-      <p><em>Draft for legal review.</em></p>
+      <h2>Acceptance</h2>
+      <p>By using this site or submitting a form, you agree to these Terms and our Privacy Policy.</p>
       <h2>What Shoals Contractors is</h2>
       <p>Shoals Contractors is an independent local referral service connecting homeowners in Lauderdale and Colbert counties with independent local contractors. We do not perform contracting work directly. Using this site is free for homeowners.</p>
       <h2>Referral only</h2>
       <p>When you call or submit a form, we pass your request to an independent contractor for that service. We are not a party to any agreement between you and a contractor. The contractor is responsible for their own prices, scheduling, permits, work, and warranties.</p>
+      <h2>Independent contractors; no verification warranty</h2>
+      <p>Contractors are independent businesses, not our employees, agents, or partners. We do not guarantee that any contractor is licensed, certified, permitted, bonded, or insured, or that any contractor's work will be satisfactory. You are responsible for verifying licenses and insurance before hiring.</p>
       <h2>No guarantee of work or results</h2>
       <p>We don't guarantee that a contractor will be available, will contact you within a certain time, or will take your job. We don't guarantee any contractor's work. You are responsible for deciding whether to hire a contractor, checking their license, certification, or permit, and agreeing on price and scope directly with them.</p>
       <h2>Price information</h2>
       <p>Any price ranges on this site come from published secondary sources and are for general information only. They are not quotes. Only the contractor can give you a price for your job.</p>
       <h2>Consent to be contacted</h2>
-      <p>By submitting a form and checking the consent box, you agree that we may share your contact details and request with an independent local contractor for the service you chose, and that the contractor may call you about your request. Consent is not a condition of any purchase.</p>
+      <p>By submitting a form and checking the consent box, you agree that Shoals Contractors and the independent local contractor(s) it refers your request to may contact you about your request at the phone number you provided, including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice. Consent is not a condition of any purchase. Message and data rates may apply. You can revoke consent at any time by any reasonable means, including replying STOP to a text. You confirm that you have read the <a href="../privacy/">Privacy Policy</a> and agree to these Terms of Use.</p>
       <h2>Acceptable use</h2>
       <p>Please don't use the site or forms to send spam, false requests, or anything unlawful, or to interfere with how the site works.</p>
+      <h2>Disclaimer of warranties</h2>
+      <p class="legal-caps">THE SITE AND REFERRAL SERVICE ARE PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE EXTENT PERMITTED BY LAW.</p>
       <h2>Limitation of liability</h2>
-      <p>To the extent allowed by law, Shoals Contractors is not responsible for the acts, omissions, work, or conduct of independent contractors, or for losses that result from hiring them.</p>
-      <h2>Governing law</h2>
-      <p>These terms are governed by the laws of the State of Alabama.</p>
+      <p class="legal-caps">TO THE MAXIMUM EXTENT PERMITTED BY LAW, SHOALS CONTRACTORS AND ITS OWNER WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY ACT, OMISSION, WORK, OR CONDUCT OF ANY INDEPENDENT CONTRACTOR. OUR TOTAL LIABILITY FOR ANY CLAIM RELATING TO THE SITE WILL NOT EXCEED ONE HUNDRED DOLLARS ($100).</p>
+      <h2>Indemnification</h2>
+      <p>You agree to indemnify and hold harmless Shoals Contractors and its owner from claims arising out of your misuse of the site or your dealings with any contractor, to the extent permitted by law.</p>
+      <h2>Governing law and venue</h2>
+      <p>These Terms are governed by Alabama law. Any dispute will be brought in the state or federal courts located in Lauderdale County, Alabama, unless applicable law requires otherwise.</p>
       <h2>Changes</h2>
       <p>If we change these terms, we'll update the effective date above.</p>
       <h2>Contact</h2>
@@ -1199,7 +1338,7 @@ def build_terms() -> None:
         </details>
         <details>
           <summary>Which law governs these terms?</summary>
-          <p>These terms are governed by the laws of the State of Alabama.</p>
+          <p>These Terms are governed by Alabama law. Any dispute will be brought in the state or federal courts located in Lauderdale County, Alabama, unless applicable law requires otherwise.</p>
         </details>
       </div>
     </div>
@@ -1234,8 +1373,8 @@ def build_404() -> None:
         </article>"""
         for svc in SERVICES
     )
-    inner = f"""{header(0, "404", HOME_DISCLOSURE)}
-  <main id="main" class="not-found">
+    inner = f"""{header(0, "404", HOME_DISCLOSURE, logo_src="")}
+  <main id="main" class="not-found" tabindex="-1">
     <div class="wrap">
       <h1>That page is not on this hub</h1>
       <p class="lede">The link may be outdated. Start from the home page or open one of the five trade sections below.</p>
@@ -1252,7 +1391,7 @@ def build_404() -> None:
       </div>
     </div>
   </main>
-{footer(0, "./#callback")}"""
+{footer(0, "./#callback", boot_scripts=False)}"""
     html = page_shell(
         0,
         "Page not found | Shoals Contractors",
@@ -1266,6 +1405,7 @@ def build_404() -> None:
         ),
         'data-trade="general" data-home="./"',
         inner,
+        indexable=False,
     )
     write(ROOT / "404.html", html)
 

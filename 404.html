@@ -2,18 +2,29 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    (function () {
+      var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
+      document.write('<base href="' + prefix + '">');
+      document.write('<link rel="icon" href="' + prefix + 'assets/favicon.svg" type="image/svg+xml">');
+      document.write('<link rel="preconnect" href="https://fonts.googleapis.com">');
+      document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
+      document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap" media="print" onload="this.media=\'all\'">');
+      document.write('<link rel="stylesheet" href="' + prefix + 'assets/css/site.css">');
+      document.addEventListener('DOMContentLoaded', function () {
+        var img = document.querySelector('.brand img');
+        if (img) img.src = prefix + 'assets/favicon.svg';
+      });
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
   <title>Page not found | Shoals Contractors</title>
   <meta name="description" content="That page is not on Shoals Contractors. Return home or open one of the five local trade hubs.">
-  <link rel="canonical" href="https://shoalscontractors.com/404.html">
-  <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
   <noscript>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="./assets/css/site.css">
   </noscript>
-  <link rel="stylesheet" href="./assets/css/site.css">
+  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -124,7 +135,7 @@
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="./">
-        <img src="./assets/favicon.svg" width="36" height="36" alt="">
+        <img width="36" height="36" alt="">
         <span class="brand-text">Shoals Contractors <small>Lauderdale &amp; Colbert counties</small></span>
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
@@ -140,7 +151,7 @@
       </nav>
     </div>
   </header>
-  <main id="main" class="not-found">
+  <main id="main" class="not-found" tabindex="-1">
     <div class="wrap">
       <h1>That page is not on this hub</h1>
       <p class="lede">The link may be outdated. Start from the home page or open one of the five trade sections below.</p>
@@ -205,7 +216,12 @@
   <div class="sticky-bar" data-sticky-cta>
     <a class="btn btn-primary" href="./#callback">Request a call back</a>
   </div>
-  <script src="./config.js"></script>
-  <script src="./assets/js/site.js"></script>
+  <script>
+    (function () {
+      var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
+      document.write('<script src="' + prefix + 'config.js"><\/script>');
+      document.write('<script src="' + prefix + 'assets/js/site.js"><\/script>');
+    })();
+  </script>
 </body>
 </html>

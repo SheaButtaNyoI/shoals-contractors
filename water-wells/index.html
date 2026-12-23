@@ -6,6 +6,14 @@
   <title>Water Well Drilling &amp; Pump Repair | Lauderdale &amp; Colbert County AL</title>
   <meta name="description" content="Connect with independent well drillers and pump repair pros serving rural Lauderdale and Colbert counties, Alabama. Free referral. ADEM driller licensing explained.">
   <link rel="canonical" href="https://shoalscontractors.com/water-wells/">
+  <meta property="og:title" content="Water Well Drilling &amp; Pump Repair | Lauderdale &amp; Colbert County AL">
+  <meta property="og:description" content="Connect with independent well drillers and pump repair pros serving rural Lauderdale and Colbert counties, Alabama. Free referral. ADEM driller licensing explained.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shoalscontractors.com/water-wells/">
+  <meta property="og:site_name" content="Shoals Contractors">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Water Well Drilling &amp; Pump Repair | Lauderdale &amp; Colbert County AL">
+  <meta name="twitter:description" content="Connect with independent well drillers and pump repair pros serving rural Lauderdale and Colbert counties, Alabama. Free referral. ADEM driller licensing explained.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +22,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap">
   </noscript>
   <link rel="stylesheet" href="../assets/css/site.css">
+  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -172,11 +181,12 @@
       </nav>
     </div>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
           <h1>Water Well Drilling &amp; Pump Repair in Lauderdale &amp; Colbert Counties</h1>
+          <p class="hero-subline">Referral only — Shoals Contractors connects homeowners with independent, third-party local contractors and does not perform work or hold a trade license.</p>
           <div class="hero-actions">
             <a class="btn btn-secondary" href="#callback">Request a call back</a>
           </div>
@@ -192,7 +202,7 @@
         <div>
           <h2>Request a call back about well or pump work</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="water-wells" novalidate>
+        <form class="form-panel callback-form" data-trade="water-wells" method="post" novalidate>
           <div class="form-grid">
             <div class="hp" aria-hidden="true">
               <label for="water-wells-company">Company website</label>
@@ -204,7 +214,7 @@
             </div>
             <div>
               <label for="water-wells-phone">Phone number</label>
-              <input id="water-wells-phone" name="phone" type="tel" autocomplete="tel" required>
+              <input id="water-wells-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
             </div>
             <div>
               <label for="water-wells-location">Town or ZIP</label>
@@ -227,12 +237,19 @@
               <label for="water-wells-details">Anything the professional should know? (optional)</label>
               <textarea id="water-wells-details" name="details" maxlength="600"></textarea>
             </div>
+            <input type="hidden" name="consent_version" value="2026-12-22-v2">
+            <input type="hidden" name="page_url" value="">
+            <input type="hidden" name="submitted_at" value="">
             <div class="consent">
               <input id="water-wells-consent" name="consent" type="checkbox" required>
-              <label for="water-wells-consent">I agree that Shoals Contractors may share my name, phone number, and request details with an independent well driller or pump repair professional, and that they may call me about my request. See our <a href="../privacy/">Privacy Policy</a>.</label>
+              <label for="water-wells-consent">I agree that Shoals Contractors and the independent local contractor(s) it refers my request to may contact me about my request at the phone number I provided, including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice. Consent is not a condition of any purchase. Message and data rates may apply. I can revoke consent at any time by any reasonable means, including replying STOP to a text. I have read the <a href="../privacy/">Privacy Policy</a> and agree to the <a href="../terms/">Terms of Use</a>.</label>
             </div>
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
+            <noscript>
+              <p>JavaScript is off, so this form cannot be sent. Call <a href="tel:+12568183536">(256) 818-3536</a>.</p>
+              <p>Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.</p>
+            </noscript>
           </div>
         </form>
       </div>

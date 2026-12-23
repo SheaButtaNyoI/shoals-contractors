@@ -3,9 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Shoals Contractors | Local Home Service Referrals, Lauderdale &amp; Colbert County AL</title>
+  <title>Shoals Contractors | Lauderdale &amp; Colbert Referrals</title>
   <meta name="description" content="Find independent local contractors for mobile home set-up, boat docks, septic, water wells, and wildlife removal in Lauderdale and Colbert counties, Alabama. Free referral service.">
   <link rel="canonical" href="https://shoalscontractors.com/">
+  <meta property="og:title" content="Shoals Contractors | Lauderdale &amp; Colbert Referrals">
+  <meta property="og:description" content="Find independent local contractors for mobile home set-up, boat docks, septic, water wells, and wildlife removal in Lauderdale and Colbert counties, Alabama. Free referral service.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shoalscontractors.com/">
+  <meta property="og:site_name" content="Shoals Contractors">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Shoals Contractors | Lauderdale &amp; Colbert Referrals">
+  <meta name="twitter:description" content="Find independent local contractors for mobile home set-up, boat docks, septic, water wells, and wildlife removal in Lauderdale and Colbert counties, Alabama. Free referral service.">
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +22,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap">
   </noscript>
   <link rel="stylesheet" href="./assets/css/site.css">
+  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -150,10 +159,10 @@
       </nav>
     </div>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap">
-        <h1>Shoals Home Services: Local Contractors for Lauderdale &amp; Colbert Counties</h1>
+        <h1>Find Independent Local Contractors in Lauderdale &amp; Colbert Counties</h1>
         <p class="lede">Need a mobile home set, a dock repaired, a septic tank pumped, a well pump fixed, or bats out of the attic? Pick the service below. Calling or sending the form is free, and your request goes to an independent local contractor who does that kind of work.</p>
       </div>
     </section>
@@ -344,7 +353,7 @@
           <h2>Request a call back</h2>
           <p>Tell us what you need and an independent local contractor for that service can contact you. It's free, and there's no obligation to hire anyone.</p>
         </div>
-        <form class="form-panel callback-form" data-trade="general" novalidate>
+        <form class="form-panel callback-form" data-trade="general" method="post" novalidate>
           <div class="form-grid">
             <div class="hp" aria-hidden="true">
               <label for="home-company">Company website</label>
@@ -368,7 +377,7 @@
             </div>
             <div>
               <label for="home-phone">Phone number</label>
-              <input id="home-phone" name="phone" type="tel" autocomplete="tel" required>
+              <input id="home-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
             </div>
             <div>
               <label for="home-location">Town or ZIP</label>
@@ -386,12 +395,26 @@
               <label for="home-details">Anything the contractor should know? (optional)</label>
               <textarea id="home-details" name="details" maxlength="600"></textarea>
             </div>
+            <input type="hidden" name="consent_version" value="2026-12-22-v2">
+            <input type="hidden" name="page_url" value="">
+            <input type="hidden" name="submitted_at" value="">
             <div class="consent">
               <input id="home-consent" name="consent" type="checkbox" required>
-              <label for="home-consent">I agree that Shoals Contractors may share my name, phone number, and request details with an independent local contractor for the service I chose, and that the contractor may call me about my request. See our <a href="./privacy/">Privacy Policy</a>.</label>
+              <label for="home-consent">I agree that Shoals Contractors and the independent local contractor(s) it refers my request to may contact me about my request at the phone number I provided, including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice. Consent is not a condition of any purchase. Message and data rates may apply. I can revoke consent at any time by any reasonable means, including replying STOP to a text. I have read the <a href="./privacy/">Privacy Policy</a> and agree to the <a href="./terms/">Terms of Use</a>.</label>
             </div>
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
+            <noscript>
+              <p>JavaScript is off, so this form cannot be sent. Call the line for the service you need:</p>
+              <ul class="list-plain">
+              <li><a href="tel:+12565889975">Mobile home set-up (256) 588-9975</a></li>
+              <li><a href="tel:+12566078224">Boat docks (256) 607-8224</a></li>
+              <li><a href="tel:+12563149525">Septic (256) 314-9525</a></li>
+              <li><a href="tel:+12568183536">Water wells (256) 818-3536</a></li>
+              <li><a href="tel:+12568714073">Wildlife removal (256) 871-4073</a></li>
+              </ul>
+              <p>Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.</p>
+            </noscript>
             <p class="note">Shoals Contractors is an independent referral service and does not perform contracting work.</p>
           </div>
         </form>

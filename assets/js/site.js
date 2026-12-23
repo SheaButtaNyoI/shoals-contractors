@@ -1,4 +1,8 @@
 (function () {
+  var CONSENT_VERSION = "2026-12-22-v2";
+  var PHONE_DISCLAIMER =
+    "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.";
+
   function ready(fn) {
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", fn);
@@ -49,6 +53,17 @@
     return String(value || "").trim().length > 0;
   }
 
+  function disclaimerText(config) {
+    return (config && filled(config.phoneDisclaimer) && config.phoneDisclaimer) || PHONE_DISCLAIMER;
+  }
+
+  function makeDisclaimer(config) {
+    var note = document.createElement("span");
+    note.className = "phone-disclaimer";
+    note.textContent = disclaimerText(config);
+    return note;
+  }
+
   function fillTowns(config) {
     var towns = config.towns || [];
     document.querySelectorAll("datalist[data-town-list]").forEach(function (list) {
@@ -92,6 +107,7 @@
           el.appendChild(p);
         }
         el.appendChild(a);
+        el.appendChild(makeDisclaimer(config));
       } else {
         var banner = document.createElement("p");
         banner.className = "phone-status";
@@ -113,11 +129,13 @@
       if (isLivePhone(slot) && key !== "general") {
         a.href = telHref(slot);
         a.textContent = "Call " + displayPhone(slot);
+        el.appendChild(a);
+        el.appendChild(makeDisclaimer(config));
       } else {
         a.href = document.getElementById("callback") ? "#callback" : ((document.body.getAttribute("data-home") || "./") + "#callback");
         a.textContent = "Request a call back";
+        el.appendChild(a);
       }
-      el.appendChild(a);
     });
   }
 
@@ -135,7 +153,9 @@
     var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "Effective date to be posted before launch");
     var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
     var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
-    var analytics = filled(config.analyticsProvider) ? config.analyticsProvider : "our hosting provider's standard logs";
+    var analytics = filled(config.analyticsProvider)
+      ? config.analyticsProvider
+      : (config.analytics && filled(config.analytics.provider) ? config.analytics.provider : "our hosting provider's standard logs");
     var retention = filled(config.retentionPeriod) ? config.retentionPeriod : (config.inactiveRetentionMessage || "only as long as needed for the purposes in this policy");
 
     setText("[data-config='entity']", entity);
@@ -172,6 +192,8 @@
         a.href = telHref(slot);
         a.textContent = displayPhone(slot);
         el.appendChild(a);
+        el.appendChild(document.createElement("br"));
+        el.appendChild(makeDisclaimer(config));
       } else {
         var services = config.services || {};
         var live = Object.keys(services).filter(function (k) { return isLivePhone(services[k]); });
@@ -183,6 +205,7 @@
             a.textContent = (services[k].shortName || k) + " " + displayPhone(services[k]);
             el.appendChild(a);
           });
+          el.appendChild(makeDisclaimer(config));
         } else {
           el.textContent = config.inactivePhoneMessage || "Local (256) call line activating soon — request a free callback below";
         }
@@ -196,6 +219,20 @@
         el.textContent = "Calls are not recorded.";
       }
     });
+  }
+
+  function setHidden(form, name, value) {
+    var el = form.elements[name];
+    if (el) el.value = value;
+  }
+
+  function stampFormMeta(form, config, onSubmit) {
+    var version = (config && filled(config.consentVersion) && config.consentVersion) || CONSENT_VERSION;
+    setHidden(form, "consent_version", version);
+    setHidden(form, "page_url", window.location.href);
+    if (onSubmit) {
+      setHidden(form, "submitted_at", new Date().toISOString());
+    }
   }
 
   function setStatus(form, state, message) {
@@ -216,8 +253,10 @@
 
   function bindForms(config) {
     document.querySelectorAll("form.callback-form").forEach(function (form) {
+      stampFormMeta(form, config, false);
       form.addEventListener("submit", function (event) {
         event.preventDefault();
+        stampFormMeta(form, config, true);
         var hp = form.querySelector("[name='company_website']");
         if (hp && hp.value) {
           setStatus(form, "ok", "Thanks. If this was a real request, a local follow-up can happen after the callback inbox is connected.");
@@ -227,6 +266,11 @@
         if (!form.checkValidity()) {
           form.reportValidity();
           setStatus(form, "error", "Please complete every required field, including the consent checkbox.");
+          return;
+        }
+
+        if (digits(fieldValue(form, "phone")).length < 10) {
+          setStatus(form, "error", "Please enter a phone number with at least 10 digits.");
           return;
         }
 
@@ -250,8 +294,12 @@
           details: fieldValue(form, "details"),
           service: fieldValue(form, "service") || key,
           extra: fieldValue(form, "extra"),
+          job_type: fieldValue(form, "job_type"),
           trade: (slot && slot.tradeTag) || key,
           consent: "yes",
+          consent_version: fieldValue(form, "consent_version"),
+          page_url: fieldValue(form, "page_url"),
+          submitted_at: fieldValue(form, "submitted_at"),
           _subject: (slot && slot.subjectPrefix) || "[Shoals Contractors] Callback"
         };
 
@@ -276,6 +324,7 @@
           .then(function (res) {
             if (!res.ok) throw new Error("submit failed");
             form.reset();
+            stampFormMeta(form, config, false);
             setStatus(
               form,
               "ok",
@@ -300,6 +349,12 @@
     toggle.addEventListener("click", function () {
       var open = nav.classList.toggle("is-open");
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !nav.classList.contains("is-open")) return;
+      nav.classList.remove("is-open");
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
     });
   }
 

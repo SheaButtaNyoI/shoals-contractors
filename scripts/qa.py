@@ -2,6 +2,7 @@
 """Static QA for the Shoals Contractors site."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -33,11 +34,68 @@ DISCLOSURE_CORE = (
     "Lauderdale and Colbert counties with independent local contractors. We do not perform "
     "contracting work directly."
 )
+GOATCOUNTER = (
+    '<script data-goatcounter="https://shoalscontractors.goatcounter.com/count" '
+    'async src="https://gc.zgo.at/count.js"></script>'
+)
+HOME_H1 = "Find Independent Local Contractors in Lauderdale &amp; Colbert Counties"
+SEPTIC_H1 = "Septic Pumping &amp; Service Referrals in Lauderdale &amp; Colbert Counties"
+REFERRAL_SUBLINE = (
+    "Referral only — Shoals Contractors connects homeowners with independent, third-party local "
+    "contractors and does not perform work or hold a trade license."
+)
+CONSENT_CORE = (
+    "I agree that Shoals Contractors and the independent local contractor(s) it refers my request to "
+    "may contact me about my request at the phone number I provided, including by calls and text "
+    "messages, which may be sent using automated technology or an artificial or prerecorded voice. "
+    "Consent is not a condition of any purchase. Message and data rates may apply. I can revoke "
+    "consent at any time by any reasonable means, including replying STOP to a text."
+)
+PHONE_DISCLAIMER = (
+    "Calls to this number are routed to an independent local contractor or to our referral line. "
+    "Shoals Contractors is a referral service, not the contractor."
+)
+PRIVACY_CLAUSES = [
+    "Formspree, Inc.",
+    "Twilio Inc.",
+    "GitHub Pages / GitHub, Inc.",
+    "GoatCounter",
+    "privacy-friendly, cookieless website analytics",
+    "Our pages load fonts from Google Fonts, so Google receives your IP address and browser information when a page loads.",
+    "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
+    "We do not sell your personal information for money to unrelated third parties. We share your request with independent local contractors so they can respond to you. Those contractors may pay us a flat advertising or referral fee. We do not share your information for their unrelated marketing.",
+]
+TERMS_CLAUSES = [
+    "By using this site or submitting a form, you agree to these Terms and our Privacy Policy.",
+    "Contractors are independent businesses, not our employees, agents, or partners. We do not guarantee that any contractor is licensed, certified, permitted, bonded, or insured, or that any contractor's work will be satisfactory. You are responsible for verifying licenses and insurance before hiring.",
+    'THE SITE AND REFERRAL SERVICE ARE PROVIDED "AS IS" AND "AS AVAILABLE," WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT, TO THE EXTENT PERMITTED BY LAW.',
+    "TO THE MAXIMUM EXTENT PERMITTED BY LAW, SHOALS CONTRACTORS AND ITS OWNER WILL NOT BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR FOR ANY ACT, OMISSION, WORK, OR CONDUCT OF ANY INDEPENDENT CONTRACTOR. OUR TOTAL LIABILITY FOR ANY CLAIM RELATING TO THE SITE WILL NOT EXCEED ONE HUNDRED DOLLARS ($100).",
+    "You agree to indemnify and hold harmless Shoals Contractors and its owner from claims arising out of your misuse of the site or your dealings with any contractor, to the extent permitted by law.",
+    "These Terms are governed by Alabama law. Any dispute will be brought in the state or federal courts located in Lauderdale County, Alabama, unless applicable law requires otherwise.",
+    "including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice",
+    "Consent is not a condition of any purchase. Message and data rates may apply.",
+    "replying STOP to a text",
+]
+EXPECTED_PHONES = {
+    "mobile-home-setup": {"phone": "+12565889975", "phoneDisplay": "(256) 588-9975"},
+    "boat-docks": {"phone": "+12566078224", "phoneDisplay": "(256) 607-8224"},
+    "septic": {"phone": "+12563149525", "phoneDisplay": "(256) 314-9525"},
+    "water-wells": {"phone": "+12568183536", "phoneDisplay": "(256) 818-3536"},
+    "wildlife-removal": {"phone": "+12568714073", "phoneDisplay": "(256) 871-4073"},
+}
+# Brand and personal-name checks use SHA-256 of lowercase phrases so this public
+# script never stores the blocked strings themselves.
+HASH_CHECKS = [
+    (12, "b9037a2d96276a00c4efd6922c010f194b12501f56512f36c3dc755e8a5b3217", False),
+    (13, "a6f2d9d76fb7dd46d72229abf1b62a494ee08a2ef0c08b88789f72b8ab6ca4c7", False),
+    (4, "ec2206809a1860d13839a867afd06127ccccae94e3565f652cc03441223f3f83", True),
+    (5, "32ee79062da2991d1221efae33a5fd1949c93a2d11ddefb87046cc840ad75ae0", True),
+    (12, "1b91e546a22a12f4969ed24ca8b1aba0d857bbfc9dfe8d9b6549a1dc436c1637", False),
+    (8, "80c6df31793527f6a648e782f267a9ad4597200058c040c28e4c3367cd75532c", False),
+    (14, "cdd678b8b9e9f43be0427a813b63f38320bf73ab8f75e28bc3b3ce435b238ad1", False),
+    (13, "f703c7ab445848dde0769174c89ebc33573ecda3fe945cd3bd4c53e386617feb", False),
+]
 FORBIDDEN = [
-    r"Project Crew",
-    r"projectcrewai",
-    r"\bShea\b",
-    r"\bPeden\b",
     r"555-",
     r"PostalAddress",
     r"LocalBusiness",
@@ -49,6 +107,17 @@ FORBIDDEN = [
     r"\btestimonial",
     r"\[NEED:",
     r"\[PLACEHOLDER",
+]
+INDEXABLE_PAGES = [page for page in HTML_PAGES if page.name != "404.html"]
+OG_TAGS = [
+    'property="og:title"',
+    'property="og:description"',
+    'property="og:type"',
+    'property="og:url"',
+    'property="og:site_name"',
+    'name="twitter:card"',
+    'name="twitter:title"',
+    'name="twitter:description"',
 ]
 AREA_NAMES = [
     "Lauderdale County",
@@ -73,6 +142,7 @@ CONFIG_KEYS = [
     "formProvider",
     "callTrackingProvider",
     "analyticsProvider",
+    "analytics",
     "retentionPeriod",
     "callRecordingEnabled",
 ]
@@ -148,6 +218,36 @@ def collect_text(node) -> str:
     return json.dumps(node, ensure_ascii=False)
 
 
+def tel_href(phone: str) -> str:
+    digits = re.sub(r"\D", "", phone)
+    if len(digits) == 10:
+        digits = "1" + digits
+    return "tel:+" + digits
+
+
+def sha256_hex(value: str) -> str:
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def hashed_hit(text: str) -> str | None:
+    lowered = text.lower()
+    size = len(lowered)
+    for length, digest, boundary in HASH_CHECKS:
+        if size < length:
+            continue
+        for i in range(size - length + 1):
+            chunk = lowered[i : i + length]
+            if sha256_hex(chunk) != digest:
+                continue
+            if boundary:
+                before = lowered[i - 1] if i else ""
+                after = lowered[i + length] if i + length < size else ""
+                if (before.isalnum() or before == "_") or (after.isalnum() or after == "_"):
+                    continue
+            return digest[:12]
+    return None
+
+
 def main() -> int:
     errors: list[str] = []
 
@@ -172,27 +272,54 @@ def main() -> int:
         fail(errors, "CNAME should not exist yet; keep CNAME.ready until DNS is pointed")
 
     config = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
+    config_js = (ROOT / "config.js").read_text(encoding="utf-8")
+    site_js = (ROOT / "assets" / "js" / "site.js").read_text(encoding="utf-8")
     for key in CONFIG_KEYS:
         if key not in config:
             fail(errors, f"site-config.json missing {key}")
+    analytics = config.get("analytics") or {}
+    if analytics.get("provider") != "GoatCounter":
+        fail(errors, "site-config.json analytics.provider must be GoatCounter")
+    if analytics.get("siteCode") != "shoalscontractors":
+        fail(errors, "site-config.json analytics.siteCode must be shoalscontractors")
+    if analytics.get("endpoint") != "https://shoalscontractors.goatcounter.com/count":
+        fail(errors, "site-config.json analytics.endpoint is incorrect")
+    if '"provider": "GoatCounter"' not in config_js and "provider: \"GoatCounter\"" not in config_js:
+        fail(errors, "config.js missing GoatCounter analytics provider")
+    if "shoalscontractors.goatcounter.com/count" not in config_js:
+        fail(errors, "config.js missing GoatCounter endpoint")
+    if config.get("mainPhoneActive") is not False:
+        fail(errors, "mainPhoneActive must stay false unless a separate main number exists")
+    if config.get("mainPhone"):
+        fail(errors, "mainPhone should stay empty unless a separate main number exists")
+    if PHONE_DISCLAIMER not in site_js:
+        fail(errors, "site.js must render the live-phone disclaimer")
+    if "2026-12-22-v2" not in site_js:
+        fail(errors, "site.js must stamp consent_version 2026-12-22-v2")
+    if "window.location.href" not in site_js:
+        fail(errors, "site.js must stamp page_url from window.location.href")
+    if "toISOString" not in site_js:
+        fail(errors, "site.js must stamp submitted_at as an ISO timestamp")
+
     services = config.get("services", {})
-    expected = {
-        "mobile-home-setup",
-        "boat-docks",
-        "septic",
-        "water-wells",
-        "wildlife-removal",
-    }
+    expected = set(EXPECTED_PHONES)
     if set(services) != expected:
         fail(errors, "site-config.json must define the five service keys")
     for key, slot in services.items():
         for field in ("phone", "phoneDisplay", "phoneActive", "formEndpoint", "tradeTag", "subjectPrefix"):
             if field not in slot:
                 fail(errors, f"{key} missing {field}")
-        if slot.get("phoneActive") is not False:
-            fail(errors, f"{key} phoneActive should start false")
-        if slot.get("phone"):
-            fail(errors, f"{key} phone should start empty")
+        want = EXPECTED_PHONES[key]
+        if slot.get("phoneActive") is not True:
+            fail(errors, f"{key} phoneActive must be true")
+        if slot.get("phone") != want["phone"]:
+            fail(errors, f"{key} phone must be {want['phone']}")
+        if slot.get("phoneDisplay") != want["phoneDisplay"]:
+            fail(errors, f"{key} phoneDisplay must be {want['phoneDisplay']}")
+        if tel_href(slot.get("phone", "")) != f"tel:{want['phone']}":
+            fail(errors, f"{key} tel: link would be invalid")
+        if want["phone"] not in config_js or want["phoneDisplay"] not in config_js:
+            fail(errors, f"config.js missing live number for {key}")
 
     scan_files = list(ROOT.rglob("*"))
     for path in scan_files:
@@ -200,26 +327,59 @@ def main() -> int:
             continue
         if ".git" in path.parts:
             continue
-        if path.suffix.lower() not in {".html", ".css", ".js", ".json", ".xml", ".txt", ".md", ".svg", ".py"} and path.name not in {
+        if path.suffix.lower() not in {".html", ".css", ".js", ".json", ".xml", ".txt", ".md", ".svg", ".py", ".mjs"} and path.name not in {
             "CNAME.ready",
             ".nojekyll",
         }:
             continue
-        # Build scripts may mention placeholder names in comments; homeowner HTML/JS/JSON must not.
-        if path.suffix.lower() == ".py":
-            continue
         text = path.read_text(encoding="utf-8", errors="replace")
+        hit = hashed_hit(text)
+        if hit:
+            fail(errors, f"blocked brand or personal-name hash {hit} in {path.relative_to(ROOT)}")
+        if path.suffix.lower() in {".py", ".mjs"}:
+            continue
         for pattern in FORBIDDEN:
             if re.search(pattern, text, flags=re.IGNORECASE):
                 fail(errors, f"forbidden pattern {pattern!r} in {path.relative_to(ROOT)}")
 
     home = (ROOT / "index.html").read_text(encoding="utf-8")
+    title_match = re.search(r"<title>(.*?)</title>", home)
+    if not title_match or len(title_match.group(1).replace("&amp;", "&")) > 60:
+        fail(errors, "home page title must be 60 characters or fewer")
+    if f"<h1>{HOME_H1}</h1>" not in home:
+        fail(errors, "home page H1 is not the required pre-launch heading")
     for town_id in ("florence", "muscle-shoals", "killen", "tuscumbia", "sheffield", "rogersville"):
         if f'id="{town_id}"' not in home:
             fail(errors, f"home page missing town anchor #{town_id}")
 
+    septic = (ROOT / "septic" / "index.html").read_text(encoding="utf-8")
+    if f"<h1>{SEPTIC_H1}</h1>" not in septic:
+        fail(errors, "septic page H1 is not the required referrals heading")
+
     for page in HTML_PAGES:
         html = page.read_text(encoding="utf-8")
+        if GOATCOUNTER not in html:
+            fail(errors, f"GoatCounter script missing on {page.relative_to(ROOT)}")
+        if '<main id="main"' not in html or 'tabindex="-1"' not in html[html.find("<main") : html.find("<main") + 80]:
+            fail(errors, f"{page.relative_to(ROOT)} main landmark must be keyboard-focusable")
+        if page.name != "404.html":
+            for tag in OG_TAGS:
+                if tag not in html:
+                    fail(errors, f"{page.relative_to(ROOT)} missing social tag {tag}")
+        else:
+            if 'name="robots" content="noindex, nofollow"' not in html:
+                fail(errors, "404.html must be noindex, nofollow")
+            if 'rel="canonical"' in html:
+                fail(errors, "404.html must not include a canonical link")
+            if "location.pathname.startsWith('/shoals-contractors/')" not in html:
+                fail(errors, "404.html must set a base href for nested GitHub Pages paths")
+            head = html.split("</head>", 1)[0]
+            script_at = head.find("shoals-contractors/")
+            link_at = head.find("<link")
+            if script_at == -1 or (link_at != -1 and script_at > link_at):
+                fail(errors, "404.html base script must appear before any stylesheet or link")
+            if "assets/css/site.css" not in html or "assets/js/site.js" not in html:
+                fail(errors, "404.html must load site CSS and JS")
         if DISCLOSURE_CORE not in html:
             fail(errors, f"above-the-fold disclosure missing on {page.relative_to(ROOT)}")
         if 'class="disclosure"' not in html:
@@ -228,6 +388,8 @@ def main() -> int:
         h1_at = html.find("<h1")
         if disclosure_at == -1 or h1_at == -1 or disclosure_at > h1_at:
             fail(errors, f"disclosure is not before the H1 on {page.relative_to(ROOT)}")
+        if re.search(r"\[[A-Z0-9 _:-]{3,}\]", html):
+            fail(errors, f"raw placeholder brackets in {page.relative_to(ROOT)}")
 
         parser = LinkParser()
         parser.feed(html)
@@ -283,20 +445,50 @@ def main() -> int:
     form_pages = TRADE_PAGES + [ROOT / "index.html"]
     for page in form_pages:
         html = page.read_text(encoding="utf-8")
+        rel_privacy = "./privacy/" if page.name == "index.html" and page.parent == ROOT else "../privacy/"
+        rel_terms = "./terms/" if page.name == "index.html" and page.parent == ROOT else "../terms/"
         for needle in (
             'name="name"',
             'name="phone"',
             'name="location"',
             'name="consent"',
             'name="company_website"',
+            'name="consent_version"',
+            'name="page_url"',
+            'name="submitted_at"',
             "callback-form",
+            'method="post"',
+            'inputmode="tel"',
+            "<noscript>",
+            CONSENT_CORE,
+            f'href="{rel_privacy}"',
+            f'href="{rel_terms}"',
+            "I have read the",
+            "Privacy Policy",
+            "Terms of Use",
         ):
             if needle not in html:
-                fail(errors, f"{page.relative_to(ROOT)} missing form field {needle}")
+                fail(errors, f"{page.relative_to(ROOT)} missing form field or consent copy {needle}")
         if 'type="checkbox"' not in html or "required" not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing required consent checkbox")
-        if 'name="consent"' in html and 'checked' in html[html.find('name="consent"') - 80 : html.find('name="consent"') + 80]:
+        consent_at = html.find('name="consent"')
+        window = html[max(0, consent_at - 80) : consent_at + 80]
+        if "checked" in window:
             fail(errors, f"{page.relative_to(ROOT)} consent checkbox must be unchecked by default")
+        if 'name="consent_version" value="2026-12-22-v2"' not in html:
+            fail(errors, f"{page.relative_to(ROOT)} missing consent_version 2026-12-22-v2")
+        if page.parent.name == "boat-docks":
+            if 'name="job_type"' not in html:
+                fail(errors, "boat-docks form must use job_type instead of service")
+            if 'id="boat-docks-jobtype" name="service"' in html:
+                fail(errors, "boat-docks job type input must not use name=service")
+            if 'name="urgency"' not in html:
+                fail(errors, "boat-docks form must include Urgent / Routine timing")
+        for display in (slot["phoneDisplay"] for slot in EXPECTED_PHONES.values()):
+            if page.parent == ROOT and display not in html:
+                fail(errors, f"home noscript fallback missing {display}")
+        if page.parent.name in EXPECTED_PHONES and EXPECTED_PHONES[page.parent.name]["phoneDisplay"] not in html:
+            fail(errors, f"{page.relative_to(ROOT)} noscript fallback missing live number")
 
     for page in TRADE_PAGES:
         html = page.read_text(encoding="utf-8")
@@ -304,15 +496,43 @@ def main() -> int:
             fail(errors, f"{page.relative_to(ROOT)} missing tap-to-call slot")
         if "Towns we cover" not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing town coverage section")
+        h1_match = re.search(r"<h1>.*?</h1>\s*<p class=\"hero-subline\">(.*?)</p>", html, flags=re.S)
+        if not h1_match or h1_match.group(1) != REFERRAL_SUBLINE:
+            fail(errors, f"{page.relative_to(ROOT)} missing referral subline directly under the H1")
 
     privacy = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     if "Independent local contractors" not in privacy:
         fail(errors, "privacy policy must explain sharing quote-form data with contractors")
+    for clause in PRIVACY_CLAUSES:
+        if clause not in privacy:
+            fail(errors, f"privacy policy missing required clause: {clause}")
+    fallback = "the provider that runs this part of the service, once connected"
+    if privacy.count(fallback) > 1:
+        fail(errors, "privacy policy repeats the inactive provider fallback")
+    if "GitHub, Inc." not in privacy:
+        fail(errors, "privacy policy must name GitHub, Inc.")
     terms = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
-    if "State of Alabama" not in terms:
+    if "Alabama law" not in terms:
         fail(errors, "terms must state Alabama governing law")
-    if "don't guarantee any contractor's work" not in terms and "do not warrant" not in terms.lower():
+    if "don't guarantee any contractor's work" not in terms and "do not warrant" not in terms.lower() and "will be satisfactory" not in terms:
         fail(errors, "terms must disclaim warranty on contractor work")
+    for clause in TERMS_CLAUSES:
+        if clause not in terms:
+            fail(errors, f"terms missing required clause: {clause}")
+
+    sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
+    url_count = sitemap.count("<url>")
+    if sitemap.count("<lastmod>2026-12-22</lastmod>") != url_count or url_count != 8:
+        fail(errors, "sitemap.xml must include lastmod 2026-12-22 on every URL")
+    css = (ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
+    if "scroll-padding-top: 92px" not in css or "scroll-margin-top: 92px" not in css:
+        fail(errors, "CSS must keep anchored headings clear of the sticky header")
+    if "#766f63" not in css:
+        fail(errors, "form control borders must use the darker WCAG-compliant color")
+    if 'event.key !== "Escape"' not in site_js and "Escape" not in site_js:
+        fail(errors, "site.js must close the mobile menu on Escape")
+    if "at least 10 digits" not in site_js:
+        fail(errors, "site.js must validate phone numbers with at least 10 digits")
 
     if errors:
         print("QA FAIL")
@@ -321,7 +541,7 @@ def main() -> int:
         return 1
 
     print("QA PASS")
-    print(f"Checked {len(HTML_PAGES)} HTML pages, config, SEO files, and relative links.")
+    print(f"Checked {len(HTML_PAGES)} HTML pages, config, SEO files, live phones, consent, legal copy, and relative links.")
     return 0
 
 
