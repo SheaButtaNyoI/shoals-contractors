@@ -19,6 +19,11 @@
   --header-h: 4.25rem;
   --font-sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
   --font-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --sticky-bar-clearance: 8.2rem;
+}
+
+html:has(body[data-trade="general"]) {
+  --sticky-bar-clearance: 4.6465rem;
 }
 
 *,
@@ -30,7 +35,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 92px;
-  scroll-padding-bottom: 8.2rem;
+  scroll-padding-bottom: var(--sticky-bar-clearance);
 }
 
 #callback,
@@ -816,6 +821,6 @@ th {
   }
 
   body {
-    padding-bottom: 8.2rem;
+    padding-bottom: var(--sticky-bar-clearance);
   }
 }
