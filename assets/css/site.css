@@ -146,11 +146,15 @@ a:hover {
   text-decoration: none;
   color: var(--ink);
   font-weight: 700;
+  min-width: 0;
 }
 
 .brand img {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 48px;
+  height: 48px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  display: block;
 }
 
 .brand-text {
@@ -770,6 +774,11 @@ th {
 }
 
 @media (max-width: 860px) {
+  .brand img {
+    width: 40px;
+    height: 40px;
+  }
+
   .hero {
     padding: 1.35rem 0 7.4rem;
   }

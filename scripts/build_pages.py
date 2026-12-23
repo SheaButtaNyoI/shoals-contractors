@@ -65,14 +65,15 @@ NOT_FOUND_BASE_SCRIPT = """  <script>
     (function () {
       var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
       document.write('<base href="' + prefix + '">');
-      document.write('<link rel="icon" href="' + prefix + 'assets/favicon.svg" type="image/svg+xml">');
+      document.write('<link rel="icon" href="' + prefix + 'assets/favicon-32.png" type="image/png" sizes="32x32">');
+      document.write('<link rel="apple-touch-icon" href="' + prefix + 'assets/apple-touch-icon.png">');
       document.write('<link rel="preconnect" href="https://fonts.googleapis.com">');
       document.write('<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>');
       document.write('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap" media="print" onload="this.media=\\'all\\'">');
       document.write('<link rel="stylesheet" href="' + prefix + 'assets/css/site.css">');
       document.addEventListener('DOMContentLoaded', function () {
         var img = document.querySelector('.brand img');
-        if (img) img.src = prefix + 'assets/favicon.svg';
+        if (img) img.src = prefix + 'assets/shoals-bridge-seal.png';
       });
     })();
   </script>"""
@@ -664,8 +665,8 @@ def nav(depth: int, current: str) -> str:
 
 def header(depth: int, current: str, disclosure: str, logo_src: str | None = None) -> str:
     p = prefix(depth)
-    src = f"{p}assets/favicon.svg" if logo_src is None else logo_src
-    img = f'<img src="{src}" width="36" height="36" alt="">' if src else '<img width="36" height="36" alt="">'
+    src = f"{p}assets/shoals-bridge-seal.png" if logo_src is None else logo_src
+    img = f'<img src="{src}" width="48" height="48" alt="">' if src else '<img width="48" height="48" alt="">'
     return f"""  <a class="skip-link" href="#main">Skip to content</a>
   <div class="compliance-bar">
     <div class="wrap">
@@ -816,7 +817,8 @@ def page_shell(
     canonical_tag = f'  <link rel="canonical" href="{canonical}">\n' if indexable else ""
     social = f"{social_meta(title, meta, canonical)}\n" if indexable else ""
     assets = (
-        f"""  <link rel="icon" href="{p}assets/favicon.svg" type="image/svg+xml">
+        f"""  <link rel="icon" href="{p}assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="{p}assets/apple-touch-icon.png">
 {fonts()}
   <link rel="stylesheet" href="{p}assets/css/site.css">"""
         if indexable
