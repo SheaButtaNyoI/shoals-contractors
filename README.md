@@ -16,7 +16,7 @@ Static referral hub for [shoalscontractors.com](https://shoalscontractors.com/).
 
 Town coverage lives as sections on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`) and as town notes on each service page. There are no standalone town URLs.
 
-All asset, config, and page links use relative paths so the same files work on a GitHub Pages project URL (`https://sheabuttanyoi.github.io/shoals-contractors/`) and on the custom domain.
+All asset, config, and page links use relative paths so the same files work on the GitHub Pages project preview and on the custom domain.
 
 ## Local preview
 
@@ -40,11 +40,15 @@ Edit **`site-config.json`** and keep **`config.js`** in sync.
 
 Each of the five services, plus the main line, has `phone`, `phoneDisplay`, and `phoneActive` (`mainPhone`, `mainPhoneDisplay`, `mainPhoneActive` for the site-wide number).
 
+The five service lines are live local `(256)` numbers with `phoneActive: true`. The site-wide `mainPhone` slot stays inactive so the homepage sends visitors to the trade-specific lines and the callback form.
+
 When a number is empty or `phoneActive` is `false`, the UI shows:
 
 > Local (256) call line activating soon — request a free callback below
 
-No `tel:` link is rendered until a real `(256)` number is pasted in and the matching `*Active` flag is `true`.
+Each live `(256)` button or number is shown with this disclaimer:
+
+> Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.
 
 ### Other launch fields
 
@@ -58,30 +62,32 @@ No `tel:` link is rendered until a real `(256)` number is pasted in and the matc
 | `formProvider` | Form processor name |
 | `callTrackingProvider` | Phone or call-tracking provider name |
 | `analyticsProvider` | Analytics provider name, if used |
+| `analytics` | GoatCounter provider, site code, and count endpoint |
 | `retentionPeriod` | How long form and call records are kept |
 | `callRecordingEnabled` | Set `true` only if calls are actually recorded |
+| `formEndpoint` | Formspree form URL used by every callback form |
 
-Empty values render honest fallbacks such as “Contact email coming soon.” Homeowner-facing pages never show raw placeholder brackets.
+The live contact email is `info@shoalscontractors.com`. Mailing address stays omitted until a P.O. box exists. Homeowner-facing pages never show raw placeholder brackets.
 
 ### Forms
 
-Each service has `formEndpoint`, `tradeTag`, and `subjectPrefix`. When `formEndpoint` is empty, the callback form stays on the page and shows an honest “not connected yet” status instead of a fake success.
+Each service has `formEndpoint`, `tradeTag`, and `subjectPrefix`. Every callback form posts to Formspree, including the non-JavaScript fallback.
 
-Every form includes a required consent checkbox that is unchecked by default.
+Every form includes a required consent checkbox that is unchecked by default, plus hidden `consent_version`, `page_url`, and `submitted_at` fields filled by `site.js`.
+
+## Analytics
+
+Every HTML page loads the Shoals Contractors GoatCounter script:
+
+```html
+<script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+```
 
 ## GitHub Pages
 
 This repository includes `.nojekyll` so Pages serves the static files without Jekyll.
 
-`CNAME.ready` contains `shoalscontractors.com`. It is **not** named `CNAME` yet, so the project preview at `https://sheabuttanyoi.github.io/shoals-contractors/` can work before DNS is pointed.
-
-When the custom domain is ready, rename the file in one line:
-
-```bash
-mv CNAME.ready CNAME
-```
-
-Then commit and push. Point DNS for `shoalscontractors.com` at GitHub Pages after that rename.
+`CNAME` contains `shoalscontractors.com` so GitHub Pages can serve the custom domain. Point DNS for `shoalscontractors.com` at GitHub Pages.
 
 Canonical URLs in `sitemap.xml`, `robots.txt`, and page `<link rel="canonical">` tags use `https://shoalscontractors.com/`.
 
@@ -89,4 +95,6 @@ Canonical URLs in `sitemap.xml`, `robots.txt`, and page `<link rel="canonical">`
 
 ```bash
 python3 scripts/qa.py
+python3 -m http.server 8080
+node scripts/browser_qa.mjs
 ```

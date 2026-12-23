@@ -29,6 +29,16 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+  scroll-padding-bottom: 8.2rem;
+}
+
+#callback,
+.section,
+.hero,
+.town-block,
+[id] {
+  scroll-margin-top: 92px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -308,6 +318,26 @@ h3 {
   font-weight: 600;
 }
 
+.phone-disclaimer {
+  display: block;
+  margin: 0.55rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.phone-slot .phone-disclaimer,
+.card .phone-disclaimer {
+  margin-bottom: 0;
+}
+
+.hero-subline {
+  margin: 0.75rem 0 0;
+  font-weight: 600;
+  color: var(--ink);
+}
+
 .ridge {
   position: absolute;
   inset: auto 0 0 0;
@@ -454,7 +484,7 @@ textarea {
   font: inherit;
   color: var(--ink);
   background: var(--stone);
-  border: 1px solid #b7b0a4;
+  border: 1px solid #766f63;
   border-radius: 10px;
   padding: 0.7rem 0.75rem;
 }
@@ -546,6 +576,17 @@ textarea {
 .site-footer p,
 .site-footer li {
   color: #e8e2d6;
+}
+
+.footer-credit {
+  margin: 1.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: #e8e2d6;
+}
+
+.footer-credit a {
+  color: #e8c9a8;
 }
 
 .footer-nav {
@@ -672,9 +713,21 @@ th {
   margin: 0.25rem 0;
 }
 
+.footer-contact .phone-disclaimer,
+.site-footer .phone-disclaimer {
+  color: #e8e2d6;
+  margin-top: 0.45rem;
+}
+
 .legal p,
 .legal li {
   color: var(--muted);
+}
+
+.legal-caps {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 
 .not-found {
@@ -713,7 +766,11 @@ th {
 
 @media (max-width: 860px) {
   .hero {
-    padding: 1.35rem 0 1.5rem;
+    padding: 1.35rem 0 7.4rem;
+  }
+
+  .hero-actions {
+    display: none;
   }
 
   h1 {
@@ -752,7 +809,13 @@ th {
     display: block;
   }
 
+  .sticky-bar .phone-disclaimer {
+    color: #e8e2d6;
+    font-size: 0.75rem;
+    margin: 0.4rem 0 0;
+  }
+
   body {
-    padding-bottom: 4.6rem;
+    padding-bottom: 8.2rem;
   }
 }

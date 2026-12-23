@@ -6,6 +6,14 @@
   <title>Septic Pumping, Cleaning &amp; Service | Lauderdale &amp; Colbert County AL</title>
   <meta name="description" content="Connect with independent local septic pumping and service pros in rural Lauderdale and Colbert counties, including Killen, Rogersville, Tuscumbia, and Sheffield. Free referral. AOWB licensing explained.">
   <link rel="canonical" href="https://shoalscontractors.com/septic/">
+  <meta property="og:title" content="Septic Pumping, Cleaning &amp; Service | Lauderdale &amp; Colbert County AL">
+  <meta property="og:description" content="Connect with independent local septic pumping and service pros in rural Lauderdale and Colbert counties, including Killen, Rogersville, Tuscumbia, and Sheffield. Free referral. AOWB licensing explained.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://shoalscontractors.com/septic/">
+  <meta property="og:site_name" content="Shoals Contractors">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Septic Pumping, Cleaning &amp; Service | Lauderdale &amp; Colbert County AL">
+  <meta name="twitter:description" content="Connect with independent local septic pumping and service pros in rural Lauderdale and Colbert counties, including Killen, Rogersville, Tuscumbia, and Sheffield. Free referral. AOWB licensing explained.">
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +22,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap">
   </noscript>
   <link rel="stylesheet" href="../assets/css/site.css">
+  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -172,11 +181,12 @@
       </nav>
     </div>
   </header>
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap hero-grid">
         <div>
-          <h1>Septic Pumping, Cleaning &amp; Service in Lauderdale &amp; Colbert Counties</h1>
+          <h1>Septic Pumping &amp; Service Referrals in Lauderdale &amp; Colbert Counties</h1>
+          <p class="hero-subline">Referral only — Shoals Contractors connects homeowners with independent, third-party local contractors and does not perform work or hold a trade license.</p>
           <div class="hero-actions">
             <a class="btn btn-secondary" href="#callback">Request a call back</a>
           </div>
@@ -192,19 +202,20 @@
         <div>
           <h2>Request a call back about septic service</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="septic" novalidate>
+        <form class="form-panel callback-form" data-trade="septic" action="https://formspree.io/f/mpprodnv" method="post" novalidate>
           <div class="form-grid">
             <div class="hp" aria-hidden="true">
-              <label for="septic-company">Company website</label>
-              <input id="septic-company" name="company_website" type="text" tabindex="-1" autocomplete="off">
+              <label for="septic-gotcha">Company website</label>
+              <input id="septic-gotcha" name="_gotcha" type="text" tabindex="-1" autocomplete="off">
             </div>
+            <input type="hidden" name="service" value="septic">
             <div>
               <label for="septic-name">Your name</label>
               <input id="septic-name" name="name" type="text" autocomplete="name" required>
             </div>
             <div>
               <label for="septic-phone">Phone number</label>
-              <input id="septic-phone" name="phone" type="tel" autocomplete="tel" required>
+              <input id="septic-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
             </div>
             <div>
               <label for="septic-location">Town or ZIP</label>
@@ -227,12 +238,19 @@
               <label for="septic-details">Anything the septic professional should know? (optional)</label>
               <textarea id="septic-details" name="details" maxlength="600"></textarea>
             </div>
+            <input type="hidden" name="consent_version" value="2026-12-22-v2">
+            <input type="hidden" name="page_url" value="">
+            <input type="hidden" name="submitted_at" value="">
             <div class="consent">
               <input id="septic-consent" name="consent" type="checkbox" required>
-              <label for="septic-consent">I agree that Shoals Contractors may share my name, phone number, and request details with an independent local septic professional, and that they may call me about my request. See our <a href="../privacy/">Privacy Policy</a>.</label>
+              <label for="septic-consent">I agree that Shoals Contractors and the independent local contractor(s) it refers my request to may contact me about my request at the phone number I provided, including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice. Consent is not a condition of any purchase. Message and data rates may apply. I can revoke consent at any time by any reasonable means, including replying STOP to a text. I have read the <a href="../privacy/">Privacy Policy</a> and agree to the <a href="../terms/">Terms of Use</a>.</label>
             </div>
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
+            <noscript>
+              <p>If the form does not send, call <a href="tel:+12563149525">(256) 314-9525</a>.</p>
+              <p>Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.</p>
+            </noscript>
           </div>
         </form>
       </div>
@@ -350,8 +368,7 @@
         <p>Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Before hiring, ask the contractor for their license, certification, or permit and check it with the issuing Alabama agency.</p>
         <div class="footer-contact">
           <p>Phone: <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
-          <p>Email: <span data-config="email-link">Contact email coming soon</span></p>
-          <p>Mail: <span data-config="mail">Business mailing address coming soon</span></p>
+          <p>Email: <span data-config="email-link"><a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a></span></p>
           <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
         </div>
       </div>
@@ -366,6 +383,9 @@
           <li><a href="../terms/">Terms of Use</a></li>
         </ul>
       </div>
+    </div>
+    <div class="wrap">
+      <p class="footer-credit">Managed by ProjectCrewAI · <a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a></p>
     </div>
   </footer>
   <div class="sticky-bar" data-sticky-cta>

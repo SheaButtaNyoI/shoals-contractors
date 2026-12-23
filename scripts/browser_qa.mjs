@@ -2,7 +2,7 @@ import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 import path from "node:path";
 
-const BASE = "http://127.0.0.1:8080";
+const BASE = process.env.QA_BASE || "http://127.0.0.1:8080";
 const ARTIFACTS = "/opt/cursor/artifacts";
 const PAGES = [
   "/",
@@ -15,11 +15,26 @@ const PAGES = [
   "/terms/",
   "/404.html",
 ];
+const TRADE_ROUTES = {
+  "/mobile-home-setup/": { display: "(256) 588-9975", tel: "tel:+12565889975" },
+  "/boat-docks/": { display: "(256) 607-8224", tel: "tel:+12566078224" },
+  "/septic/": { display: "(256) 314-9525", tel: "tel:+12563149525" },
+  "/water-wells/": { display: "(256) 818-3536", tel: "tel:+12568183536" },
+  "/wildlife-removal/": { display: "(256) 871-4073", tel: "tel:+12568714073" },
+};
+const HOME_TELS = Object.values(TRADE_ROUTES).map((item) => item.tel);
 const VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 900 },
+  { name: "tablet-768", width: 768, height: 1024 },
   { name: "mobile-390", width: 390, height: 844 },
   { name: "mobile-320", width: 320, height: 720 },
 ];
+const PHONE_DISCLAIMER =
+  "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.";
+const HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Counties";
+const SEPTIC_H1 = "Septic Pumping & Service Referrals in Lauderdale & Colbert Counties";
+const REFERRAL_SUBLINE =
+  "Referral only — Shoals Contractors connects homeowners with independent, third-party local contractors and does not perform work or hold a trade license.";
 
 function relLum(hex) {
   const h = hex.replace("#", "");
@@ -31,6 +46,27 @@ function relLum(hex) {
 function contrast(a, b) {
   const L1 = relLum(a);
   const L2 = relLum(b);
+  const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+function parseRgb(value) {
+  const m = String(value).match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+  if (!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3])];
+}
+
+function relLumRgb(rgb) {
+  const lin = rgb.map((c) => {
+    const s = c / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+}
+
+function contrastRgb(fg, bg) {
+  const L1 = relLumRgb(fg);
+  const L2 = relLumRgb(bg);
   const [hi, lo] = L1 > L2 ? [L1, L2] : [L2, L1];
   return (hi + 0.05) / (lo + 0.05);
 }
@@ -60,9 +96,13 @@ for (const vp of VIEWPORTS) {
     const resp = await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
     if (!resp || ![200, 304].includes(resp.status())) failures.push(`${vp.name} ${route} HTTP ${resp && resp.status()}`);
     await page.waitForSelector(".disclosure", { timeout: 5000 });
-    await new Promise((r) => setTimeout(r, 250));
+    await page.waitForFunction(() => {
+      const slot = document.querySelector("[data-phone-slot], [data-config='main-phone']");
+      return !slot || slot.querySelector("a[href^='tel:'], .phone-status, .phone-disclaimer") || slot.textContent.trim().length > 0;
+    }, { timeout: 5000 }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 300));
 
-    const metrics = await page.evaluate(() => {
+    const metrics = await page.evaluate((expected) => {
       const doc = document.documentElement;
       const body = document.body;
       const overflow = Math.max(doc.scrollWidth, body.scrollWidth) - window.innerWidth;
@@ -72,31 +112,184 @@ for (const vp of VIEWPORTS) {
         disclosure && h1 && disclosure.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING
       );
       const telLinks = [...document.querySelectorAll('a[href^="tel:"]')].map((a) => a.getAttribute("href"));
-      const placeholders = document.body.innerText.includes("[NEED:") || document.body.innerText.includes("[PLACEHOLDER");
+      const mailLinks = [...document.querySelectorAll('a[href^="mailto:"]')].map((a) => a.getAttribute("href"));
+      const visible = document.body.innerText.toLowerCase();
+      const placeholders = document.body.innerText.includes("[NEED:") || document.body.innerText.includes("[PLACEHOLDER") || /\[[A-Z0-9 _:-]{3,}\]/.test(document.body.innerText)
+        || visible.includes("coming soon")
+        || visible.includes("draft for legal review")
+        || visible.includes("to be posted before launch")
+        || visible.includes("not connected to an inbox yet");
+      const forms = [...document.querySelectorAll("form.callback-form")].map((form) => ({
+        action: form.getAttribute("action"),
+        method: (form.getAttribute("method") || "").toLowerCase(),
+        service: form.querySelector('[name="service"]') ? true : false,
+        gotcha: Boolean(form.querySelector('[name="_gotcha"]')),
+      }));
       const consent = document.querySelector('input[name="consent"]');
+      const consentLabel = consent ? document.querySelector(`label[for="${consent.id}"]`) : null;
+      const privacyLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /privacy\/?$/.test(a.getAttribute("href") || "")) : null;
+      const termsLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /terms\/?$/.test(a.getAttribute("href") || "")) : null;
+      const goat = Boolean(document.querySelector('script[data-goatcounter="https://shoalscontractors.goatcounter.com/count"]'));
+      const subline = document.querySelector(".hero-subline");
+      const h1Next = h1 && h1.nextElementSibling;
+      const disclaimers = [...document.querySelectorAll(".phone-disclaimer")].map((el) => el.textContent.trim());
+      const liveButtons = [...document.querySelectorAll('a[href^="tel:"]')];
+      const missingDisclaimer = liveButtons.some((a) => {
+        const host = a.closest("[data-phone-slot], [data-sticky-cta], [data-config='main-phone'], .footer-contact") || a.parentElement;
+        return !(host && host.textContent.includes(expected.disclaimer));
+      });
+      const footerCredit = document.querySelector(".footer-credit");
+      const contrastSamples = [];
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), footerCredit, footerCredit && footerCredit.querySelector("a")].filter(Boolean);
+      for (const el of nodes) {
+        const style = getComputedStyle(el);
+        let bgEl = el;
+        let bg = "rgba(0, 0, 0, 0)";
+        while (bgEl) {
+          bg = getComputedStyle(bgEl).backgroundColor;
+          if (bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent") break;
+          bgEl = bgEl.parentElement;
+        }
+        contrastSamples.push({
+          text: (el.textContent || "").slice(0, 40),
+          color: style.color,
+          background: bg,
+        });
+      }
       return {
         overflow,
         disclosureBeforeH1,
         telLinks,
+        mailLinks,
+        forms,
         placeholders,
         consentChecked: consent ? consent.checked : null,
+        consentRequired: consent ? consent.required : null,
+        privacyLink,
+        termsLink,
+        goat,
+        h1: h1 ? h1.textContent.trim() : "",
+        subline: subline ? subline.textContent.trim() : "",
+        sublineDirect: Boolean(h1Next && h1Next.classList.contains("hero-subline")),
+        disclaimers,
+        missingDisclaimer,
+        pageUrl: document.querySelector('input[name="page_url"]')?.value || "",
+        consentVersion: document.querySelector('input[name="consent_version"]')?.value || "",
+        contrastSamples,
         title: document.title,
+        footerCredit: footerCredit ? footerCredit.innerHTML.trim() : "",
       };
-    });
+    }, { disclaimer: PHONE_DISCLAIMER });
 
     if (metrics.overflow > 1) failures.push(`${vp.name} ${route} horizontal overflow ${metrics.overflow}px`);
     if (!metrics.disclosureBeforeH1) failures.push(`${vp.name} ${route} disclosure not before H1`);
-    if (metrics.telLinks.length) failures.push(`${vp.name} ${route} unexpected tel links: ${metrics.telLinks.join(",")}`);
     if (metrics.placeholders) failures.push(`${vp.name} ${route} raw placeholder visible`);
     if (metrics.consentChecked === true) failures.push(`${vp.name} ${route} consent prechecked`);
+    if (metrics.consentRequired === false) failures.push(`${vp.name} ${route} consent not required`);
+    if (metrics.privacyLink === false) failures.push(`${vp.name} ${route} consent missing Privacy Policy link`);
+    if (metrics.termsLink === false) failures.push(`${vp.name} ${route} consent missing Terms of Use link`);
+    if (!metrics.goat) failures.push(`${vp.name} ${route} GoatCounter script missing`);
+    if (metrics.footerCredit !== 'Managed by ProjectCrewAI · <a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>') {
+      failures.push(`${vp.name} ${route} footer credit missing or altered`);
+    }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
+    if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
+    if (metrics.telLinks.some((href) => !/^tel:\+1\d{10}$/.test(href || ""))) {
+      failures.push(`${vp.name} ${route} invalid tel: link`);
+    }
+    if (!metrics.mailLinks.length || metrics.mailLinks.some((href) => href !== "mailto:info@shoalscontractors.com")) {
+      failures.push(`${vp.name} ${route} missing or invalid mailto link`);
+    }
+    if (metrics.forms.some((form) => form.action !== "https://formspree.io/f/mpprodnv" || form.method !== "post" || !form.service || !form.gotcha)) {
+      failures.push(`${vp.name} ${route} form is not wired for Formspree POST`);
+    }
+    if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
+    if (!metrics.disclaimers.length) failures.push(`${vp.name} ${route} phone disclaimer not rendered`);
+    if (metrics.disclaimers.some((text) => text !== PHONE_DISCLAIMER)) {
+      failures.push(`${vp.name} ${route} phone disclaimer text mismatch`);
+    }
+
+    if (route === "/") {
+      if (metrics.h1 !== HOME_H1) failures.push(`${vp.name} home H1 mismatch: ${metrics.h1}`);
+      for (const tel of HOME_TELS) {
+        if (!metrics.telLinks.includes(tel)) failures.push(`${vp.name} home missing ${tel}`);
+      }
+      if (metrics.consentVersion !== "2026-12-22-v2") failures.push(`${vp.name} home consent_version not stamped`);
+      if (!metrics.pageUrl.includes(route === "/" ? "/" : route)) failures.push(`${vp.name} home page_url not stamped`);
+    }
+    if (TRADE_ROUTES[route]) {
+      const expected = TRADE_ROUTES[route];
+      if (!metrics.telLinks.includes(expected.tel)) failures.push(`${vp.name} ${route} missing ${expected.tel}`);
+      if (metrics.subline !== REFERRAL_SUBLINE) failures.push(`${vp.name} ${route} referral subline mismatch`);
+      if (!metrics.sublineDirect) failures.push(`${vp.name} ${route} referral subline is not directly under H1`);
+      if (metrics.consentVersion !== "2026-12-22-v2") failures.push(`${vp.name} ${route} consent_version not stamped`);
+      if (!metrics.pageUrl) failures.push(`${vp.name} ${route} page_url not stamped`);
+    }
+    if (route === "/septic/" && metrics.h1 !== SEPTIC_H1) {
+      failures.push(`${vp.name} septic H1 mismatch: ${metrics.h1}`);
+    }
+    if (route === "/" && metrics.title.length > 60) {
+      failures.push(`${vp.name} home title longer than 60 characters`);
+    }
+
+    for (const sample of metrics.contrastSamples) {
+      const fg = parseRgb(sample.color);
+      const bg = parseRgb(sample.background);
+      if (!fg || !bg) continue;
+      const ratio = contrastRgb(fg, bg);
+      if (ratio < 4.5) {
+        failures.push(`${vp.name} ${route} contrast ${ratio.toFixed(2)} for "${sample.text}"`);
+      }
+    }
 
     if ((route === "/" || route === "/septic/") && (vp.width === 1440 || vp.width === 390)) {
       const slug = route === "/" ? "home" : "septic";
-      const file = path.join(ARTIFACTS, `${slug}_${vp.width}.png`);
+      const file = path.join(ARTIFACTS, `${slug}_${vp.width}_v2.png`);
       await page.screenshot({ path: file, fullPage: false });
     }
   }
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  const consoleErrors = [];
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && !/status of 404/.test(msg.text())) consoleErrors.push(msg.text());
+  });
+  const failedAssets = [];
+  page.on("response", (res) => {
+    if (res.status() >= 400 && !res.url().endsWith("/missing/nested/path")) failedAssets.push(res.url());
+  });
+  const resp = await page.goto(BASE + "/missing/nested/path", { waitUntil: "networkidle0", timeout: 30000 });
+  if (!resp) failures.push("nested 404 missing response");
+  await page.waitForSelector(".disclosure", { timeout: 5000 }).catch(() => failures.push("nested 404 did not render site chrome"));
+  const nested = await page.evaluate(() => {
+    const css = [...document.styleSheets].some((sheet) => {
+      try {
+        return Boolean(sheet.href && sheet.href.includes("site.css") && sheet.cssRules.length);
+      } catch {
+        return Boolean(sheet.href && sheet.href.includes("site.css"));
+      }
+    });
+    const homeLink = document.querySelector('a.brand, a[href="./"], a[href="/"], a[href="/shoals-contractors/"]');
+    return {
+      css,
+      robots: document.querySelector('meta[name="robots"]')?.getAttribute("content") || "",
+      canonical: Boolean(document.querySelector('link[rel="canonical"]')),
+      base: document.querySelector("base")?.getAttribute("href") || "",
+      overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
+      homeHref: homeLink ? homeLink.getAttribute("href") : "",
+    };
+  });
+  if (!nested.css) failures.push("nested 404 did not load site.css");
+  if (nested.robots !== "noindex, nofollow") failures.push("nested 404 missing noindex");
+  if (nested.canonical) failures.push("nested 404 still has canonical");
+  if (nested.overflow > 1) failures.push(`nested 404 horizontal overflow ${nested.overflow}px`);
+  if (failedAssets.length) failures.push(`nested 404 missing assets: ${failedAssets.join(", ")}`);
+  if (consoleErrors.length) failures.push(`nested 404 console: ${consoleErrors.join(" | ")}`);
   await page.close();
 }
 
@@ -109,6 +302,9 @@ const pairs = [
   ["#F8F7F4", "#15232E"],
   ["#E8E2D6", "#15232E"],
   ["#A84018", "#F8F7F4"],
+  ["#3D4A54", "#FFFFFF"],
+  ["#E8E2D6", "#15232E"],
+  ["#E8C9A8", "#15232E"],
 ];
 for (const [fg, bg] of pairs) {
   const ratio = contrast(fg, bg);
@@ -121,4 +317,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("BROWSER QA PASS");
-console.log("Screenshots: home_1440.png, home_390.png, septic_1440.png, septic_390.png");
+console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png");
