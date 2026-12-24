@@ -272,6 +272,7 @@ def main() -> int:
         ROOT / "site-config.json",
         ROOT / "sitemap.xml",
         ROOT / "robots.txt",
+        ROOT / "llms.txt",
         ROOT / "CNAME",
         ROOT / ".nojekyll",
         ROOT / "assets" / "css" / "site.css",
@@ -610,6 +611,49 @@ def main() -> int:
     url_count = sitemap.count("<url>")
     if sitemap.count("<lastmod>2026-12-22</lastmod>") != url_count or url_count != 8:
         fail(errors, "sitemap.xml must include lastmod 2026-12-22 on every URL")
+    sitemap_locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
+    expected_locs = [
+        "https://shoalscontractors.com/",
+        "https://shoalscontractors.com/mobile-home-setup/",
+        "https://shoalscontractors.com/boat-docks/",
+        "https://shoalscontractors.com/septic/",
+        "https://shoalscontractors.com/water-wells/",
+        "https://shoalscontractors.com/wildlife-removal/",
+        "https://shoalscontractors.com/privacy/",
+        "https://shoalscontractors.com/terms/",
+    ]
+    if sitemap_locs != expected_locs:
+        fail(errors, "sitemap.xml must list every live public HTML page")
+    robots = (ROOT / "robots.txt").read_text(encoding="utf-8")
+    if "User-agent: *" not in robots or "Allow: /" not in robots:
+        fail(errors, "robots.txt must allow all crawlers")
+    if "Disallow:" in robots:
+        fail(errors, "robots.txt must not disallow crawlers")
+    if "Sitemap: https://shoalscontractors.com/sitemap.xml" not in robots:
+        fail(errors, "robots.txt must reference https://shoalscontractors.com/sitemap.xml")
+    llms = (ROOT / "llms.txt").read_text(encoding="utf-8")
+    if not llms.startswith("# Shoals Contractors\n"):
+        fail(errors, "llms.txt must start with the site name as an H1")
+    if "\n> " not in llms:
+        fail(errors, "llms.txt must include a summary blockquote")
+    if "referral service" not in llms.lower() or "not a licensed contractor" not in llms.lower():
+        fail(errors, "llms.txt must state that Shoals Contractors is a referral service, not a licensed contractor")
+    if "404.html" in llms:
+        fail(errors, "llms.txt must not list the noindex 404 page")
+    for loc in expected_locs:
+        if loc not in llms:
+            fail(errors, f"llms.txt missing sitemap URL {loc}")
+    key_files = sorted(ROOT.glob("[0-9a-f]" * 32 + ".txt"))
+    if len(key_files) != 1:
+        fail(errors, "site root must contain exactly one 32-character IndexNow key file")
+    else:
+        key_file = key_files[0]
+        key = key_file.stem
+        key_body = key_file.read_text(encoding="utf-8")
+        if key_body.strip() != key or key_body.strip() != key.lower() or len(key) != 32:
+            fail(errors, f"{key_file.name} must contain only the IndexNow key")
+        if not re.fullmatch(r"[0-9a-f]{32}", key):
+            fail(errors, "IndexNow key must be 32 lowercase hexadecimal characters")
     css = (ROOT / "assets" / "css" / "site.css").read_text(encoding="utf-8")
     if "scroll-padding-top: 92px" not in css or "scroll-margin-top: 92px" not in css:
         fail(errors, "CSS must keep anchored headings clear of the sticky header")

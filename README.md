@@ -12,6 +12,7 @@ Static referral hub for [shoalscontractors.com](https://shoalscontractors.com/).
 - `/wildlife-removal/`
 - `/privacy/`
 - `/terms/`
+- `/llms.txt`
 - `404.html`
 
 Town coverage lives as sections on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`) and as town notes on each service page. There are no standalone town URLs.
@@ -90,6 +91,10 @@ This repository includes `.nojekyll` so Pages serves the static files without Je
 `CNAME` contains `shoalscontractors.com` so GitHub Pages can serve the custom domain. Point DNS for `shoalscontractors.com` at GitHub Pages.
 
 Canonical URLs in `sitemap.xml`, `robots.txt`, and page `<link rel="canonical">` tags use `https://shoalscontractors.com/`.
+
+`robots.txt` allows all crawlers and points to `https://shoalscontractors.com/sitemap.xml`. `sitemap.xml` lists every live public HTML page. `llms.txt` is the LLM-readable overview of the same pages.
+
+IndexNow ownership is verified by the UTF-8 key file at the site root: `https://shoalscontractors.com/85f6e5a0cd537c0332074e8415178866.txt`. After a deploy, submit the sitemap URLs with that key.
 
 ## QA
 

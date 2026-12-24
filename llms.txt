@@ -1,0 +1,35 @@
+# Shoals Contractors
+
+> Shoals Contractors is an independent local referral service connecting homeowners in Lauderdale and Colbert counties, Alabama, with independent local contractors for mobile home set-up, boat docks, septic, water wells, and wildlife removal. It does not perform contracting work directly. Using the site is free for homeowners.
+
+Shoals Contractors is a referral and advertising website, not a licensed contractor. It does not move, install, build, pump, drill, repair, or remove anything, and it does not employ the contractors it refers to. Calls and requests are passed to independent local contractors, licensed or permitted where Alabama requires it. Any price, contract, schedule, warranty, or workmanship is between the homeowner and the contractor they hire. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Before hiring, homeowners should ask the contractor for their license, certification, or permit and check it with the issuing Alabama agency.
+
+Using Shoals Contractors is free for homeowners. Shoals Contractors is not the contractor, does not set prices, and does not guarantee a contractor's work or schedule. After a call or form request, the request goes to an independent local contractor in that trade. The contractor talks with the homeowner directly, looks at the job, gives their own price, and the homeowner decides whether to hire them.
+
+Service area: Lauderdale County and Colbert County, Alabama, including Florence, Muscle Shoals, Killen, Tuscumbia, Sheffield, and Rogersville, plus rural areas outside the towns. Other places named on the site as still in the service area include Lexington, Anderson, Waterloo, St. Florian, Leighton, Cherokee, and Littleville. Town coverage lives as sections on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`). There are no standalone town URLs.
+
+Contact: email info@shoalscontractors.com. There is no separate site-wide main phone line. Each service has its own local (256) line. Calls to those numbers are routed to an independent local contractor or to the referral line. Shoals Contractors is a referral service, not the contractor.
+
+- Mobile home set-up: (256) 588-9975
+- Boat docks: (256) 607-8224
+- Septic: (256) 314-9525
+- Water wells: (256) 818-3536
+- Wildlife removal: (256) 871-4073
+
+No mailing address is published on the site.
+
+## Pages
+
+- [Shoals Contractors | Lauderdale & Colbert Referrals](https://shoalscontractors.com/): Home page for the free referral service. Homeowners can pick mobile home set-up, boat docks, septic, water wells, or wildlife removal, read how matching works, see town coverage, and request a callback.
+- [Mobile Home Moving, Set-Up & Leveling | Lauderdale & Colbert County AL](https://shoalscontractors.com/mobile-home-setup/): Referral page for manufactured and mobile home moving, set-up, re-leveling, and skirting on rural lots in Lauderdale and Colbert counties. In Alabama, installers are certified by the Alabama Manufactured Housing Commission (AMHC). Call (256) 588-9975.
+- [Boat Docks, Boathouses & Lifts | Wilson, Pickwick & Wheeler Lakes AL](https://shoalscontractors.com/boat-docks/): Referral page for new docks, dock repair, boathouses, and boat lifts on Wilson, Pickwick, and Wheeler lakes. Most dock and boathouse work on these TVA lakes needs a TVA Section 26a permit. Call (256) 607-8224.
+- [Septic Pumping, Cleaning & Service | Lauderdale & Colbert County AL](https://shoalscontractors.com/septic/): Referral page for septic pumping, cleaning, and repairs, mostly on rural property outside the towns. In Alabama, septic work is done by Alabama Onsite Wastewater Board (AOWB) licensees. Call (256) 314-9525.
+- [Water Well Drilling & Pump Repair | Lauderdale & Colbert County AL](https://shoalscontractors.com/water-wells/): Referral page for new wells, well pump repair, and pressure tank problems for homes on private wells. Alabama requires ADEM licensing for water well drillers. Call (256) 818-3536.
+- [Wildlife, Bat & Squirrel Removal & Attic Exclusion | Shoals AL](https://shoalscontractors.com/wildlife-removal/): Referral page for animals in the attic, walls, or crawlspace, and for sealing entry points. Nuisance wildlife work in Alabama is done by operators permitted by the Alabama Department of Conservation and Natural Resources (Outdoor Alabama). Call (256) 871-4073.
+- [Privacy Policy | Shoals Contractors](https://shoalscontractors.com/privacy/): How Shoals Contractors collects, uses, and shares information from calls and quote requests. Effective December 22, 2026.
+- [Terms of Use | Shoals Contractors](https://shoalscontractors.com/terms/): Terms for using the Shoals Contractors independent local referral service. Effective December 22, 2026.
+
+## Optional
+
+- [Sitemap](https://shoalscontractors.com/sitemap.xml): XML list of the live public HTML pages on this site.
+- [Robots.txt](https://shoalscontractors.com/robots.txt): Crawler rules. All user agents are allowed, and the sitemap is listed.
