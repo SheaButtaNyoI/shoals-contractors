@@ -711,6 +711,14 @@ th {
   margin: 0.25rem 0;
 }
 
+.footer-social {
+  margin: 0.45rem 0 0.25rem;
+}
+
+.footer-social a {
+  color: var(--sand);
+}
+
 .footer-contact .phone-disclaimer,
 .site-footer .phone-disclaimer {
   color: #e8e2d6;

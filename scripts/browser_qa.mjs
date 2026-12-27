@@ -140,11 +140,12 @@ for (const vp of VIEWPORTS) {
         return !(host && host.textContent.includes(expected.disclaimer));
       });
       const footerCredit = document.querySelector(".footer-credit");
+      const facebookLink = document.querySelector('.site-footer a[href="https://www.facebook.com/profile.php?id=61598329942633"]');
       const pageSource = document.documentElement.outerHTML.toLowerCase();
       const blockedBrand = ["project", "crewai"].join("");
       const blockedBrandSpaced = ["project", "crew"].join(" ");
       const contrastSamples = [];
-      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps")].filter(Boolean);
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink].filter(Boolean);
       for (const el of nodes) {
         const style = getComputedStyle(el);
         let bgEl = el;
@@ -185,6 +186,10 @@ for (const vp of VIEWPORTS) {
         footerCreditPresent: Boolean(footerCredit),
         blockedBrandHits: pageSource.split(blockedBrand).length - 1,
         blockedBrandSpacedHits: pageSource.split(blockedBrandSpaced).length - 1,
+        facebookHref: facebookLink ? facebookLink.getAttribute("href") : "",
+        facebookText: facebookLink ? facebookLink.textContent.trim() : "",
+        facebookTarget: facebookLink ? facebookLink.getAttribute("target") : "",
+        facebookRel: facebookLink ? facebookLink.getAttribute("rel") : "",
       };
     }, { disclaimer: PHONE_DISCLAIMER });
 
@@ -202,6 +207,9 @@ for (const vp of VIEWPORTS) {
     }
     if (metrics.blockedBrandHits !== 0 || metrics.blockedBrandSpacedHits !== 0) {
       failures.push(`${vp.name} ${route} blocked brand mention count must be 0`);
+    }
+    if (metrics.facebookHref !== "https://www.facebook.com/profile.php?id=61598329942633" || metrics.facebookText !== "Facebook" || metrics.facebookTarget !== "_blank" || metrics.facebookRel !== "noopener noreferrer") {
+      failures.push(`${vp.name} ${route} footer Facebook link missing or altered`);
     }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);

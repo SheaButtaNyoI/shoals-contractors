@@ -96,6 +96,10 @@ HASH_CHECKS = [
     (14, "cdd678b8b9e9f43be0427a813b63f38320bf73ab8f75e28bc3b3ce435b238ad1", False),
     (13, "f703c7ab445848dde0769174c89ebc33573ecda3fe945cd3bd4c53e386617feb", False),
 ]
+FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61598329942633"
+FACEBOOK_LINK = (
+    f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
+)
 FORBIDDEN = [
     r"555-",
     r"PostalAddress",
@@ -141,6 +145,7 @@ CONFIG_KEYS = [
     "copyrightYear",
     "effectiveDate",
     "contactEmail",
+    "facebookUrl",
     "businessEntityName",
     "mailingAddress",
     "mainPhone",
@@ -323,6 +328,10 @@ def main() -> int:
         fail(errors, "site-config.json contactEmail must be info@shoalscontractors.com")
     if "info@shoalscontractors.com" not in config_js:
         fail(errors, "config.js missing contact email")
+    if config.get("facebookUrl") != FACEBOOK_URL:
+        fail(errors, "site-config.json facebookUrl must be the official Facebook Page URL")
+    if FACEBOOK_URL not in config_js:
+        fail(errors, "config.js missing official Facebook Page URL")
     if config.get("effectiveDate") != "December 22, 2026":
         fail(errors, "site-config.json effectiveDate must be December 22, 2026")
     if "December 22, 2026" not in config_js:
@@ -517,6 +526,13 @@ def main() -> int:
                 fail(errors, f"{page.relative_to(ROOT)} still contains placeholder copy: {phrase}")
         if "mailto:info@shoalscontractors.com" not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing mailto contact link")
+        footer_match = re.search(r'<footer class="site-footer">.*?</footer>', html, flags=re.S)
+        if not footer_match or FACEBOOK_LINK not in footer_match.group(0):
+            fail(errors, f"{page.relative_to(ROOT)} missing footer Facebook link")
+        if html.count(FACEBOOK_LINK) != 1:
+            fail(errors, f"{page.relative_to(ROOT)} must contain the Facebook footer link exactly once")
+        if FACEBOOK_URL not in blob or '"sameAs"' not in blob:
+            fail(errors, f"{page.relative_to(ROOT)} JSON-LD missing Organization sameAs Facebook URL")
 
     form_pages = TRADE_PAGES + [ROOT / "index.html"]
     for page in form_pages:
