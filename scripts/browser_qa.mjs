@@ -35,6 +35,28 @@ const HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Coun
 const SEPTIC_H1 = "Septic Pumping & Service Referrals in Lauderdale & Colbert Counties";
 const REFERRAL_SUBLINE =
   "Referral only — Shoals Contractors connects homeowners with independent, third-party local contractors and does not perform work or hold a trade license.";
+const ATTRIBUTION_FIELDS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "fbclid",
+  "gclid",
+  "initial_referrer",
+  "landing_page",
+  "current_page",
+  "device_type",
+  "viewport",
+  "session_pageviews",
+  "time_on_page_sec",
+];
+const OPTIONAL_ANALYTICS_HOSTS = [
+  "googletagmanager.com",
+  "google-analytics.com",
+  "clarity.ms",
+  "connect.facebook.net",
+];
 
 function relLum(hex) {
   const h = hex.replace("#", "");
@@ -85,13 +107,19 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
   const consoleErrors = [];
+  const optionalAnalyticsHits = [];
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
   });
+  page.on("request", (req) => {
+    const url = req.url();
+    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) optionalAnalyticsHits.push(url);
+  });
 
   for (const route of PAGES) {
     consoleErrors.length = 0;
+    optionalAnalyticsHits.length = 0;
     const url = BASE + route;
     const resp = await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
     if (!resp || ![200, 304].includes(resp.status())) failures.push(`${vp.name} ${route} HTTP ${resp && resp.status()}`);
@@ -124,6 +152,8 @@ for (const vp of VIEWPORTS) {
         method: (form.getAttribute("method") || "").toLowerCase(),
         service: form.querySelector('[name="service"]') ? true : false,
         gotcha: Boolean(form.querySelector('[name="_gotcha"]')),
+        clarityMask: form.getAttribute("data-clarity-mask") === "true",
+        attribution: expected.fields.every((name) => Boolean(form.querySelector(`input[type="hidden"][name="${name}"]`))),
       }));
       const consent = document.querySelector('input[name="consent"]');
       const consentLabel = consent ? document.querySelector(`label[for="${consent.id}"]`) : null;
@@ -191,7 +221,7 @@ for (const vp of VIEWPORTS) {
         facebookTarget: facebookLink ? facebookLink.getAttribute("target") : "",
         facebookRel: facebookLink ? facebookLink.getAttribute("rel") : "",
       };
-    }, { disclaimer: PHONE_DISCLAIMER });
+    }, { disclaimer: PHONE_DISCLAIMER, fields: ATTRIBUTION_FIELDS });
 
     if (metrics.overflow > 1) failures.push(`${vp.name} ${route} horizontal overflow ${metrics.overflow}px`);
     if (!metrics.disclosureBeforeH1) failures.push(`${vp.name} ${route} disclosure not before H1`);
@@ -221,6 +251,12 @@ for (const vp of VIEWPORTS) {
     }
     if (metrics.forms.some((form) => form.action !== "https://formspree.io/f/mpprodnv" || form.method !== "post" || !form.service || !form.gotcha)) {
       failures.push(`${vp.name} ${route} form is not wired for Formspree POST`);
+    }
+    if (metrics.forms.some((form) => !form.clarityMask || !form.attribution)) {
+      failures.push(`${vp.name} ${route} form missing Clarity mask or hidden attribution fields`);
+    }
+    if (optionalAnalyticsHits.length) {
+      failures.push(`${vp.name} ${route} optional analytics requests fired: ${optionalAnalyticsHits.join(", ")}`);
     }
     if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
     if (!metrics.disclaimers.length) failures.push(`${vp.name} ${route} phone disclaimer not rendered`);
@@ -411,6 +447,9 @@ for (const vp of VIEWPORTS) {
   if (/Test User|2565550100|Florence/.test(formBlob)) {
     failures.push("form submit events must not include visitor-entered PII");
   }
+  if (!formPaths.includes("form_submit_attempt") || !formPaths.includes("form_submit_success")) {
+    failures.push(`septic funnel submit events missing: ${formPaths.join(", ")}`);
+  }
 
   await page.evaluate(() => {
     delete window.goatcounter;
@@ -418,6 +457,69 @@ for (const vp of VIEWPORTS) {
     mail && mail.addEventListener("click", (event) => event.preventDefault());
     mail && mail.click();
   });
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const consoleErrors = [];
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("request", (req) => {
+    const url = req.url();
+    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) optionalAnalyticsHits.push(url);
+  });
+  const landing = BASE + "/?utm_source=facebook&utm_medium=social&utm_campaign=launch_test&fbclid=test123";
+  await page.goto(landing, { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('form.callback-form input[name="utm_source"]', { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form.callback-form");
+    return form && form.querySelector('[name="utm_source"]')?.value === "facebook";
+  }, { timeout: 5000 }).catch(() => {});
+  const homeAttr = await page.evaluate((fields) => {
+    const form = document.querySelector("form.callback-form");
+    const values = {};
+    for (const name of fields) values[name] = form?.querySelector(`[name="${name}"]`)?.value || "";
+    return {
+      values,
+      clarity: form?.getAttribute("data-clarity-mask") || "",
+      stored: sessionStorage.getItem("shoals_attr") || "",
+    };
+  }, ATTRIBUTION_FIELDS);
+  if (homeAttr.values.utm_source !== "facebook") failures.push(`home UTM source not populated: ${homeAttr.values.utm_source}`);
+  if (homeAttr.values.utm_medium !== "social") failures.push(`home UTM medium not populated: ${homeAttr.values.utm_medium}`);
+  if (homeAttr.values.utm_campaign !== "launch_test") failures.push(`home UTM campaign not populated: ${homeAttr.values.utm_campaign}`);
+  if (homeAttr.values.fbclid !== "test123") failures.push(`home fbclid not populated: ${homeAttr.values.fbclid}`);
+  if (!homeAttr.values.landing_page.includes("utm_source=facebook")) failures.push(`home landing_page missing UTM query: ${homeAttr.values.landing_page}`);
+  if (!homeAttr.values.device_type) failures.push("home device_type not populated");
+  if (!homeAttr.values.viewport) failures.push("home viewport not populated");
+  if (homeAttr.clarity !== "true") failures.push("home form missing data-clarity-mask");
+
+  await page.goto(BASE + "/septic/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('form.callback-form input[name="utm_source"]', { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form.callback-form");
+    return form && form.querySelector('[name="utm_source"]')?.value === "facebook";
+  }, { timeout: 5000 }).catch(() => {});
+  const septicAttr = await page.evaluate((fields) => {
+    const form = document.querySelector("form.callback-form");
+    const values = {};
+    for (const name of fields) values[name] = form?.querySelector(`[name="${name}"]`)?.value || "";
+    return values;
+  }, ATTRIBUTION_FIELDS);
+  if (septicAttr.utm_source !== "facebook") failures.push(`septic UTM source did not persist: ${septicAttr.utm_source}`);
+  if (septicAttr.utm_medium !== "social") failures.push(`septic UTM medium did not persist: ${septicAttr.utm_medium}`);
+  if (septicAttr.utm_campaign !== "launch_test") failures.push(`septic UTM campaign did not persist: ${septicAttr.utm_campaign}`);
+  if (septicAttr.fbclid !== "test123") failures.push(`septic fbclid did not persist: ${septicAttr.fbclid}`);
+  if (!septicAttr.landing_page.includes("utm_source=facebook")) failures.push(`septic landing_page lost first-touch query: ${septicAttr.landing_page}`);
+  if (!septicAttr.current_page.includes("/septic")) failures.push(`septic current_page mismatch: ${septicAttr.current_page}`);
+  if (Number(septicAttr.session_pageviews) < 2) failures.push(`session_pageviews did not increment: ${septicAttr.session_pageviews}`);
+  if (optionalAnalyticsHits.length) failures.push(`optional analytics requests fired during attribution QA: ${optionalAnalyticsHits.join(", ")}`);
+  if (consoleErrors.length) failures.push(`attribution QA console: ${consoleErrors.join(" | ")}`);
   await page.close();
 }
 

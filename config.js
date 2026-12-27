@@ -21,7 +21,10 @@
     analytics: {
       provider: "GoatCounter",
       siteCode: "shoalscontractors",
-      endpoint: "https://shoalscontractors.goatcounter.com/count"
+      endpoint: "https://shoalscontractors.goatcounter.com/count",
+      ga4MeasurementId: "",
+      clarityProjectId: "",
+      metaPixelId: ""
     },
     retentionPeriod: "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
     callRecordingEnabled: false,

@@ -64,7 +64,7 @@ Each live `(256)` button or number is shown with this disclaimer:
 | `formProvider` | Form processor name |
 | `callTrackingProvider` | Phone or call-tracking provider name |
 | `analyticsProvider` | Analytics provider name, if used |
-| `analytics` | GoatCounter provider, site code, and count endpoint |
+| `analytics` | GoatCounter provider, site code, and count endpoint, plus empty `ga4MeasurementId`, `clarityProjectId`, and `metaPixelId` until dedicated Shoals IDs are added |
 | `retentionPeriod` | How long form and call records are kept |
 | `callRecordingEnabled` | Set `true` only if calls are actually recorded |
 | `formEndpoint` | Formspree form URL used by every callback form |
@@ -75,7 +75,7 @@ The live contact email is `info@shoalscontractors.com`. Mailing address stays om
 
 Each service has `formEndpoint`, `tradeTag`, and `subjectPrefix`. Every callback form posts to Formspree, including the non-JavaScript fallback.
 
-Every form includes a required consent checkbox that is unchecked by default, plus hidden `consent_version`, `page_url`, and `submitted_at` fields filled by `site.js`.
+Every form includes a required consent checkbox that is unchecked by default, plus hidden `consent_version`, `page_url`, and `submitted_at` fields filled by `site.js`. Each form also carries `data-clarity-mask="true"` and hidden campaign/attribution fields filled by `assets/js/analytics.js`.
 
 ## Analytics
 
@@ -87,7 +87,21 @@ Every HTML page loads the Shoals Contractors GoatCounter script:
 
 Custom click and conversion events are recorded by the shared `assets/js/analytics.js` script, which every page loads after `site.js`. Events use `window.goatcounter.count({ path, title, event: true })` and never include form field values. Dashboard: [shoalscontractors.goatcounter.com](https://shoalscontractors.goatcounter.com/).
 
-Event paths:
+Keep `config.js` and `assets/js/config.js` in sync with `site-config.json`. Optional Google Analytics 4, Microsoft Clarity, and Meta Pixel IDs stay empty until dedicated Shoals Contractors IDs are pasted in. Empty IDs mean those third-party scripts never load.
+
+Funnel events use `snake_case` names and never include names, phone numbers, emails, street addresses, or message bodies:
+
+- `attribution_landing` — once per session, with non-PII UTM, referrer host, and device type
+- `scroll_depth` — `25`, `50`, `75`, `90` once per threshold per page
+- `trade_card_click` — trade cards and trade nav links
+- `phone_call_click` — `tel:` taps
+- `facebook_page_click` / `outbound_link_click` — external links, including the Shoals Contractors Facebook Page
+- `sticky_cta_click` — mobile sticky-bar CTA
+- `faq_toggle` — FAQ `<details>` opened
+- `form_start` / `form_field_interact` — first form engagement and non-PII field names only
+- `form_submit_attempt` / `form_submit_success` / `form_submit_error` — callback form lifecycle; GA4 also receives `generate_lead` on success when GA4 is active
+
+Existing GoatCounter path events remain in place:
 
 - `click/phone/<page>/<placement>/<service>` — `tel:` taps, with placement such as `card`, `hero-phone`, `sticky`, or `footer`
 - `click/email/<page>/<placement>` — `mailto:` taps
