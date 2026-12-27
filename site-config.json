@@ -3,6 +3,7 @@
   "canonicalOrigin": "https://shoalscontractors.com",
   "copyrightYear": "2026",
   "effectiveDate": "December 22, 2026",
+  "privacyUpdatedDate": "December 27, 2026",
   "contactEmail": "info@shoalscontractors.com",
   "facebookUrl": "https://www.facebook.com/profile.php?id=61598329942633",
   "businessEntityName": "Shoals Contractors",
@@ -16,7 +17,10 @@
   "analytics": {
     "provider": "GoatCounter",
     "siteCode": "shoalscontractors",
-    "endpoint": "https://shoalscontractors.goatcounter.com/count"
+    "endpoint": "https://shoalscontractors.goatcounter.com/count",
+    "ga4MeasurementId": "G-RR1FZL7L38",
+    "clarityProjectId": "zzuglaebj2",
+    "metaPixelId": ""
   },
   "retentionPeriod": "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
   "callRecordingEnabled": false,

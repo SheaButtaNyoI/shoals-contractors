@@ -151,6 +151,7 @@
     var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Email Shoals Contractors");
     var mail = filled(config.mailingAddress) ? config.mailingAddress : "";
     var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "December 22, 2026");
+    var privacyUpdated = filled(config.privacyUpdatedDate) ? config.privacyUpdatedDate : "December 27, 2026";
     var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
     var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
     var analytics = filled(config.analyticsProvider)
@@ -163,6 +164,7 @@
     setText("[data-config='email']", email);
     setText("[data-config='mail']", mail);
     setText("[data-config='effective']", effective);
+    setText("[data-config='privacy-updated']", privacyUpdated);
     setText("[data-config='formProvider']", formProvider);
     setText("[data-config='callProvider']", callProvider);
     setText("[data-config='analytics']", analytics);
@@ -237,6 +239,49 @@
     if (el) el.value = value;
   }
 
+  var ATTRIBUTION_FIELDS = [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "fbclid",
+    "gclid",
+    "initial_referrer",
+    "landing_page",
+    "current_page",
+    "device_type",
+    "viewport",
+    "session_pageviews",
+    "time_on_page_sec"
+  ];
+
+  function stampAttribution(form) {
+    try {
+      if (window.shoalsAnalytics && typeof window.shoalsAnalytics.stampForms === "function") {
+        window.shoalsAnalytics.stampForms();
+        return;
+      }
+    } catch (err) {}
+  }
+
+  function attributionPayload(form) {
+    var payload = {};
+    ATTRIBUTION_FIELDS.forEach(function (name) {
+      payload[name] = fieldValue(form, name);
+    });
+    return payload;
+  }
+
+  function invalidFieldCount(form) {
+    var count = 0;
+    Array.prototype.forEach.call(form.elements || [], function (el) {
+      if (!el || el.disabled || el.type === "hidden" || el.name === "_gotcha") return;
+      if (typeof el.checkValidity === "function" && !el.checkValidity()) count += 1;
+    });
+    return count;
+  }
+
   function stampFormMeta(form, config, onSubmit) {
     var version = (config && filled(config.consentVersion) && config.consentVersion) || CONSENT_VERSION;
     setHidden(form, "consent_version", version);
@@ -244,6 +289,7 @@
     if (onSubmit) {
       setHidden(form, "submitted_at", new Date().toISOString());
     }
+    stampAttribution(form);
   }
 
   function setStatus(form, state, message) {
@@ -277,11 +323,21 @@
         if (!form.checkValidity()) {
           form.reportValidity();
           setStatus(form, "error", "Please complete every required field, including the consent checkbox.");
+          try {
+            if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormError === "function") {
+              window.shoalsAnalytics.trackFormError(form, { validation_errors: invalidFieldCount(form) || 1 });
+            }
+          } catch (err) {}
           return;
         }
 
         if (digits(fieldValue(form, "phone")).length < 10) {
           setStatus(form, "error", "Please enter a phone number with at least 10 digits.");
+          try {
+            if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormError === "function") {
+              window.shoalsAnalytics.trackFormError(form, { validation_errors: 1 });
+            }
+          } catch (err) {}
           return;
         }
 
@@ -315,6 +371,10 @@
           _gotcha: fieldValue(form, "_gotcha"),
           _subject: (slot && slot.subjectPrefix) || "[Shoals Contractors] Callback"
         };
+        var attribution = attributionPayload(form);
+        Object.keys(attribution).forEach(function (name) {
+          payload[name] = attribution[name];
+        });
 
         if (!endpoint) {
           setStatus(
@@ -322,12 +382,20 @@
             "warn",
             "The request could not be delivered. Please try again in a few minutes or call the number for your service."
           );
+          try {
+            if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormError === "function") {
+              window.shoalsAnalytics.trackFormError(form, { status: 0 });
+            }
+          } catch (err) {}
           return;
         }
 
         try {
           if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackForm === "function") {
             window.shoalsAnalytics.trackForm(form);
+          }
+          if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormAttempt === "function") {
+            window.shoalsAnalytics.trackFormAttempt(form);
           }
         } catch (err) {}
 
@@ -341,7 +409,16 @@
           body: JSON.stringify(payload)
         })
           .then(function (res) {
-            if (!res.ok) throw new Error("submit failed");
+            if (!res.ok) {
+              var failed = new Error("submit failed");
+              failed.status = res.status;
+              throw failed;
+            }
+            try {
+              if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormSuccess === "function") {
+                window.shoalsAnalytics.trackFormSuccess(form);
+              }
+            } catch (err) {}
             form.reset();
             stampFormMeta(form, config, false);
             setStatus(
@@ -350,7 +427,12 @@
               "Thanks. Your request was received and will be passed to an independent local contractor for that service. If it's urgent, calling the number for your service is usually faster."
             );
           })
-          .catch(function () {
+          .catch(function (err) {
+            try {
+              if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackFormError === "function") {
+                window.shoalsAnalytics.trackFormError(form, { status: err && err.status ? err.status : 0 });
+              }
+            } catch (ignore) {}
             setStatus(
               form,
               "error",

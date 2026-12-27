@@ -35,6 +35,70 @@ const HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Coun
 const SEPTIC_H1 = "Septic Pumping & Service Referrals in Lauderdale & Colbert Counties";
 const REFERRAL_SUBLINE =
   "Referral only — Shoals Contractors connects homeowners with independent, third-party local contractors and does not perform work or hold a trade license.";
+const ATTRIBUTION_FIELDS = [
+  "utm_source",
+  "utm_medium",
+  "utm_campaign",
+  "utm_term",
+  "utm_content",
+  "fbclid",
+  "gclid",
+  "initial_referrer",
+  "landing_page",
+  "current_page",
+  "device_type",
+  "viewport",
+  "session_pageviews",
+  "time_on_page_sec",
+];
+const OPTIONAL_ANALYTICS_HOSTS = [
+  "googletagmanager.com",
+  "google-analytics.com",
+  "clarity.ms",
+  "connect.facebook.net",
+];
+const GA4_SCRIPT = "googletagmanager.com/gtag/js?id=G-RR1FZL7L38";
+const CLARITY_SCRIPT = "clarity.ms/tag/zzuglaebj2";
+const META_HOST = "connect.facebook.net";
+
+async function stubOptionalAnalytics(page, hits) {
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    const url = req.url();
+    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) {
+      hits.push(url);
+      req.respond({
+        status: 200,
+        contentType: "application/javascript",
+        body: "/* shoals qa stub: do not contact live analytics dashboards */",
+      }).catch(() => {});
+      return;
+    }
+    req.continue().catch(() => {});
+  });
+}
+
+async function waitForLiveAnalytics(hits, timeoutMs = 4500) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const ga4 = hits.some((url) => url.includes(GA4_SCRIPT));
+    const clarity = hits.some((url) => url.includes(CLARITY_SCRIPT));
+    if (ga4 && clarity) return;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
+
+function assertNormalAnalytics(label, hits) {
+  if (!hits.some((url) => url.includes(GA4_SCRIPT))) {
+    failures.push(`${label} missing GA4 request ${GA4_SCRIPT}: ${hits.join(", ") || "none"}`);
+  }
+  if (!hits.some((url) => url.includes(CLARITY_SCRIPT))) {
+    failures.push(`${label} missing Clarity request ${CLARITY_SCRIPT}: ${hits.join(", ") || "none"}`);
+  }
+  if (hits.some((url) => url.includes(META_HOST))) {
+    failures.push(`${label} Meta Pixel request fired while metaPixelId is empty: ${hits.join(", ")}`);
+  }
+}
 
 function relLum(hex) {
   const h = hex.replace("#", "");
@@ -85,6 +149,8 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
   const consoleErrors = [];
+  const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -92,6 +158,7 @@ for (const vp of VIEWPORTS) {
 
   for (const route of PAGES) {
     consoleErrors.length = 0;
+    optionalAnalyticsHits.length = 0;
     const url = BASE + route;
     const resp = await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
     if (!resp || ![200, 304].includes(resp.status())) failures.push(`${vp.name} ${route} HTTP ${resp && resp.status()}`);
@@ -101,6 +168,7 @@ for (const vp of VIEWPORTS) {
       return !slot || slot.querySelector("a[href^='tel:'], .phone-status, .phone-disclaimer") || slot.textContent.trim().length > 0;
     }, { timeout: 5000 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 300));
+    await waitForLiveAnalytics(optionalAnalyticsHits);
 
     const metrics = await page.evaluate((expected) => {
       const doc = document.documentElement;
@@ -124,6 +192,8 @@ for (const vp of VIEWPORTS) {
         method: (form.getAttribute("method") || "").toLowerCase(),
         service: form.querySelector('[name="service"]') ? true : false,
         gotcha: Boolean(form.querySelector('[name="_gotcha"]')),
+        clarityMask: form.getAttribute("data-clarity-mask") === "true",
+        attribution: expected.fields.every((name) => Boolean(form.querySelector(`input[type="hidden"][name="${name}"]`))),
       }));
       const consent = document.querySelector('input[name="consent"]');
       const consentLabel = consent ? document.querySelector(`label[for="${consent.id}"]`) : null;
@@ -191,7 +261,7 @@ for (const vp of VIEWPORTS) {
         facebookTarget: facebookLink ? facebookLink.getAttribute("target") : "",
         facebookRel: facebookLink ? facebookLink.getAttribute("rel") : "",
       };
-    }, { disclaimer: PHONE_DISCLAIMER });
+    }, { disclaimer: PHONE_DISCLAIMER, fields: ATTRIBUTION_FIELDS });
 
     if (metrics.overflow > 1) failures.push(`${vp.name} ${route} horizontal overflow ${metrics.overflow}px`);
     if (!metrics.disclosureBeforeH1) failures.push(`${vp.name} ${route} disclosure not before H1`);
@@ -222,6 +292,10 @@ for (const vp of VIEWPORTS) {
     if (metrics.forms.some((form) => form.action !== "https://formspree.io/f/mpprodnv" || form.method !== "post" || !form.service || !form.gotcha)) {
       failures.push(`${vp.name} ${route} form is not wired for Formspree POST`);
     }
+    if (metrics.forms.some((form) => !form.clarityMask || !form.attribution)) {
+      failures.push(`${vp.name} ${route} form missing Clarity mask or hidden attribution fields`);
+    }
+    assertNormalAnalytics(`${vp.name} ${route}`, optionalAnalyticsHits);
     if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
     if (!metrics.disclaimers.length) failures.push(`${vp.name} ${route} phone disclaimer not rendered`);
     if (metrics.disclaimers.some((text) => text !== PHONE_DISCLAIMER)) {
@@ -246,6 +320,21 @@ for (const vp of VIEWPORTS) {
     }
     if (route === "/septic/" && metrics.h1 !== SEPTIC_H1) {
       failures.push(`${vp.name} septic H1 mismatch: ${metrics.h1}`);
+    }
+    if (route === "/privacy/") {
+      const privacyMeta = await page.evaluate(() => ({
+        text: document.body.innerText,
+        html: document.documentElement.outerHTML,
+      }));
+      if (!privacyMeta.text.includes("December 27, 2026") || !/Last updated/i.test(privacyMeta.text)) {
+        failures.push(`${vp.name} privacy page missing Last updated December 27, 2026`);
+      }
+      if (!privacyMeta.html.includes("privacy.microsoft.com/privacystatement")) {
+        failures.push(`${vp.name} privacy page missing Microsoft Privacy Statement link`);
+      }
+      if (!privacyMeta.html.includes("policies.google.com/technologies/partner-sites")) {
+        failures.push(`${vp.name} privacy page missing Google Privacy & Terms link`);
+      }
     }
     if (route === "/" && metrics.title.length > 60) {
       failures.push(`${vp.name} home title longer than 60 characters`);
@@ -274,6 +363,8 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const consoleErrors = [];
+  const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error" && !/status of 404/.test(msg.text())) consoleErrors.push(msg.text());
@@ -316,6 +407,8 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   const events = [];
+  const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   await page.evaluateOnNewDocument(() => {
     window.__gcEvents = [];
     window.goatcounter = {
@@ -358,6 +451,21 @@ for (const vp of VIEWPORTS) {
   }
   if (!paths.some((path) => /^click\/cta\/home\/request-callback\//.test(path || ""))) {
     failures.push(`home CTA event missing: ${paths.join(", ")}`);
+  }
+  const phoneFunnel = homeEvents.find((item) => item && item.path === "phone_call_click");
+  const tradeFunnel = homeEvents.find((item) => item && item.path === "trade_card_click");
+  const stickyFunnel = homeEvents.find((item) => item && item.path === "sticky_cta_click");
+  if (!phoneFunnel || !/placement=\S+/.test(phoneFunnel.title || "")) {
+    failures.push(`home phone_call_click missing placement: ${phoneFunnel && phoneFunnel.title}`);
+  }
+  if (!tradeFunnel || !/placement=\S+/.test(tradeFunnel.title || "")) {
+    failures.push(`home trade_card_click missing placement: ${tradeFunnel && tradeFunnel.title}`);
+  }
+  if (!stickyFunnel || !/placement=\S+/.test(stickyFunnel.title || "")) {
+    failures.push(`home sticky_cta_click missing placement: ${stickyFunnel && stickyFunnel.title}`);
+  }
+  if ([phoneFunnel, tradeFunnel, stickyFunnel].some((item) => item && /\blocation=/.test(item.title || ""))) {
+    failures.push("home funnel events must use placement rather than location");
   }
   if (homeEvents.some((item) => !item || item.event !== true || !item.path || !item.title)) {
     failures.push("home GoatCounter payloads must include path, title, and event:true");
@@ -411,6 +519,41 @@ for (const vp of VIEWPORTS) {
   if (/Test User|2565550100|Florence/.test(formBlob)) {
     failures.push("form submit events must not include visitor-entered PII");
   }
+  if (!formPaths.includes("form_submit_attempt") || !formPaths.includes("form_submit_success")) {
+    failures.push(`septic funnel submit events missing: ${formPaths.join(", ")}`);
+  }
+  for (const item of formEvents.filter((event) => String(event && event.path || "").includes("form_submit_"))) {
+    if (!/placement=\S+/.test(String(item.title || ""))) {
+      failures.push(`form funnel event missing placement: ${item && item.title}`);
+    }
+    if (/\blocation=/.test(String(item.title || ""))) {
+      failures.push(`form funnel event still sent location: ${item && item.title}`);
+    }
+  }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    window.shoalsAnalytics.dispatch("phone_call_click", {
+      trade: "septic",
+      placement: "hero-phone",
+      location: "Florence",
+      name: "Test User",
+      phone: "2565550100",
+    });
+  });
+  const sanitized = await page.evaluate(() => window.__gcEvents || []);
+  const sanitizedBlob = JSON.stringify(sanitized);
+  if (!sanitized.some((item) => item && item.path === "phone_call_click" && /placement=hero-phone/.test(item.title || ""))) {
+    failures.push(`sanitized phone_call_click missing placement: ${sanitizedBlob}`);
+  }
+  if (/location=|Florence|Test User|2565550100/.test(sanitizedBlob)) {
+    failures.push("analytics dispatch must strip location and other PII fields");
+  }
 
   await page.evaluate(() => {
     delete window.goatcounter;
@@ -418,6 +561,91 @@ for (const vp of VIEWPORTS) {
     mail && mail.addEventListener("click", (event) => event.preventDefault());
     mail && mail.click();
   });
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  const landing = BASE + "/?utm_source=facebook&utm_medium=social&utm_campaign=launch_test&fbclid=test123";
+  await page.goto(landing, { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('form.callback-form input[name="utm_source"]', { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form.callback-form");
+    return form && form.querySelector('[name="utm_source"]')?.value === "facebook";
+  }, { timeout: 5000 }).catch(() => {});
+  const homeAttr = await page.evaluate((fields) => {
+    const form = document.querySelector("form.callback-form");
+    const values = {};
+    for (const name of fields) values[name] = form?.querySelector(`[name="${name}"]`)?.value || "";
+    return {
+      values,
+      clarity: form?.getAttribute("data-clarity-mask") || "",
+      stored: sessionStorage.getItem("shoals_attr") || "",
+    };
+  }, ATTRIBUTION_FIELDS);
+  if (homeAttr.values.utm_source !== "facebook") failures.push(`home UTM source not populated: ${homeAttr.values.utm_source}`);
+  if (homeAttr.values.utm_medium !== "social") failures.push(`home UTM medium not populated: ${homeAttr.values.utm_medium}`);
+  if (homeAttr.values.utm_campaign !== "launch_test") failures.push(`home UTM campaign not populated: ${homeAttr.values.utm_campaign}`);
+  if (homeAttr.values.fbclid !== "test123") failures.push(`home fbclid not populated: ${homeAttr.values.fbclid}`);
+  if (!homeAttr.values.landing_page.includes("utm_source=facebook")) failures.push(`home landing_page missing UTM query: ${homeAttr.values.landing_page}`);
+  if (!homeAttr.values.device_type) failures.push("home device_type not populated");
+  if (!homeAttr.values.viewport) failures.push("home viewport not populated");
+  if (homeAttr.clarity !== "true") failures.push("home form missing data-clarity-mask");
+
+  await page.goto(BASE + "/septic/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('form.callback-form input[name="utm_source"]', { timeout: 5000 });
+  await page.waitForFunction(() => {
+    const form = document.querySelector("form.callback-form");
+    return form && form.querySelector('[name="utm_source"]')?.value === "facebook";
+  }, { timeout: 5000 }).catch(() => {});
+  const septicAttr = await page.evaluate((fields) => {
+    const form = document.querySelector("form.callback-form");
+    const values = {};
+    for (const name of fields) values[name] = form?.querySelector(`[name="${name}"]`)?.value || "";
+    return values;
+  }, ATTRIBUTION_FIELDS);
+  if (septicAttr.utm_source !== "facebook") failures.push(`septic UTM source did not persist: ${septicAttr.utm_source}`);
+  if (septicAttr.utm_medium !== "social") failures.push(`septic UTM medium did not persist: ${septicAttr.utm_medium}`);
+  if (septicAttr.utm_campaign !== "launch_test") failures.push(`septic UTM campaign did not persist: ${septicAttr.utm_campaign}`);
+  if (septicAttr.fbclid !== "test123") failures.push(`septic fbclid did not persist: ${septicAttr.fbclid}`);
+  if (!septicAttr.landing_page.includes("utm_source=facebook")) failures.push(`septic landing_page lost first-touch query: ${septicAttr.landing_page}`);
+  if (!septicAttr.current_page.includes("/septic")) failures.push(`septic current_page mismatch: ${septicAttr.current_page}`);
+  if (Number(septicAttr.session_pageviews) < 2) failures.push(`session_pageviews did not increment: ${septicAttr.session_pageviews}`);
+  await waitForLiveAnalytics(optionalAnalyticsHits);
+  assertNormalAnalytics("attribution QA", optionalAnalyticsHits);
+  if (consoleErrors.length) failures.push(`attribution QA console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, get: () => true });
+    Object.defineProperty(navigator, "doNotTrack", { configurable: true, get: () => "1" });
+    window.doNotTrack = "1";
+  });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  if (optionalAnalyticsHits.some((url) => url.includes("googletagmanager.com") || url.includes("clarity.ms") || url.includes(META_HOST))) {
+    failures.push(`GPC/DNT visit still requested optional analytics: ${optionalAnalyticsHits.join(", ")}`);
+  }
+  if (consoleErrors.length) failures.push(`GPC/DNT QA console: ${consoleErrors.join(" | ")}`);
   await page.close();
 }
 

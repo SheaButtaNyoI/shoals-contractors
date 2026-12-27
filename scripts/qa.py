@@ -62,6 +62,21 @@ PRIVACY_CLAUSES = [
     "GitHub Pages / GitHub, Inc.",
     "GoatCounter",
     "privacy-friendly, cookieless website analytics",
+    "campaign/UTM and referrer attribution",
+    "session storage",
+    "Google Analytics 4",
+    "Microsoft Clarity",
+    "advertising conversion pixel",
+    "masked from replays",
+    "privacy.microsoft.com/privacystatement",
+    "policies.google.com/technologies/partner-sites",
+    "Google LLC",
+    "Microsoft Corporation",
+    "Meta Platforms, Inc.",
+    "Google Analytics opt-out",
+    "Do Not Track",
+    "Global Privacy Control",
+    "browser's cookie and storage controls",
     "Our pages load fonts from Google Fonts, so Google receives your IP address and browser information when a page loads.",
     "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
     "We do not sell your personal information for money to unrelated third parties. We share your request with independent local contractors so they can respond to you. Those contractors may pay us a flat advertising or referral fee. We do not share your information for their unrelated marketing.",
@@ -100,6 +115,34 @@ FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61598329942633"
 FACEBOOK_LINK = (
     f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
 )
+ATTRIBUTION_FIELDS = [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "fbclid",
+    "gclid",
+    "initial_referrer",
+    "landing_page",
+    "current_page",
+    "device_type",
+    "viewport",
+    "session_pageviews",
+    "time_on_page_sec",
+]
+ANALYTICS_PROVIDER_IDS = {
+    "ga4MeasurementId": "G-RR1FZL7L38",
+    "clarityProjectId": "zzuglaebj2",
+    "metaPixelId": "",
+}
+THIRD_PARTY_ANALYTICS_HOSTS = [
+    "googletagmanager.com",
+    "google-analytics.com",
+    "clarity.ms",
+    "connect.facebook.net",
+    "facebook.net/en_US/fbevents.js",
+]
 FORBIDDEN = [
     r"555-",
     r"PostalAddress",
@@ -144,6 +187,7 @@ REQUIRED_JSONLD = {"WebSite", "Service", "FAQPage", "BreadcrumbList"}
 CONFIG_KEYS = [
     "copyrightYear",
     "effectiveDate",
+    "privacyUpdatedDate",
     "contactEmail",
     "facebookUrl",
     "businessEntityName",
@@ -265,6 +309,7 @@ def main() -> int:
 
     required_files = [
         ROOT / "config.js",
+        ROOT / "assets" / "js" / "config.js",
         ROOT / "site-config.json",
         ROOT / "sitemap.xml",
         ROOT / "robots.txt",
@@ -305,6 +350,7 @@ def main() -> int:
 
     config = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
     config_js = (ROOT / "config.js").read_text(encoding="utf-8")
+    assets_config_js = (ROOT / "assets" / "js" / "config.js").read_text(encoding="utf-8")
     site_js = (ROOT / "assets" / "js" / "site.js").read_text(encoding="utf-8")
     for key in CONFIG_KEYS:
         if key not in config:
@@ -316,10 +362,23 @@ def main() -> int:
         fail(errors, "site-config.json analytics.siteCode must be shoalscontractors")
     if analytics.get("endpoint") != "https://shoalscontractors.goatcounter.com/count":
         fail(errors, "site-config.json analytics.endpoint is incorrect")
+    for key, expected_id in ANALYTICS_PROVIDER_IDS.items():
+        if analytics.get(key) != expected_id:
+            fail(errors, f"site-config.json analytics.{key} must be {expected_id!r}")
+        json_needle = f'"{key}": "{expected_id}"'
+        js_needle = f'{key}: "{expected_id}"'
+        if json_needle not in (ROOT / "site-config.json").read_text(encoding="utf-8"):
+            fail(errors, f"site-config.json must set analytics.{key} to {expected_id!r}")
+        if js_needle not in config_js:
+            fail(errors, f"config.js must set analytics.{key} to {expected_id!r}")
+        if js_needle not in assets_config_js:
+            fail(errors, f"assets/js/config.js must set analytics.{key} to {expected_id!r}")
     if '"provider": "GoatCounter"' not in config_js and "provider: \"GoatCounter\"" not in config_js:
         fail(errors, "config.js missing GoatCounter analytics provider")
     if "shoalscontractors.goatcounter.com/count" not in config_js:
         fail(errors, "config.js missing GoatCounter endpoint")
+    if "shoalscontractors.goatcounter.com/count" not in assets_config_js:
+        fail(errors, "assets/js/config.js missing GoatCounter endpoint")
     if config.get("mainPhoneActive") is not False:
         fail(errors, "mainPhoneActive must stay false unless a separate main number exists")
     if config.get("mainPhone"):
@@ -336,6 +395,10 @@ def main() -> int:
         fail(errors, "site-config.json effectiveDate must be December 22, 2026")
     if "December 22, 2026" not in config_js:
         fail(errors, "config.js missing effective date")
+    if config.get("privacyUpdatedDate") != "December 27, 2026":
+        fail(errors, "site-config.json privacyUpdatedDate must be December 27, 2026")
+    if "December 27, 2026" not in config_js or "December 27, 2026" not in assets_config_js:
+        fail(errors, "config files must include privacyUpdatedDate December 27, 2026")
     if (config.get("general") or {}).get("formEndpoint") != "https://formspree.io/f/mpprodnv":
         fail(errors, "general formEndpoint must be the live Formspree URL")
     if "https://formspree.io/f/mpprodnv" not in config_js:
@@ -357,8 +420,41 @@ def main() -> int:
         fail(errors, "analytics.js must mark GoatCounter hits as events")
     if "click/phone/" not in analytics_js or "form/submit/" not in analytics_js:
         fail(errors, "analytics.js must record phone clicks and form submissions")
+    for event_name in (
+        "attribution_landing",
+        "scroll_depth",
+        "trade_card_click",
+        "phone_call_click",
+        "facebook_page_click",
+        "outbound_link_click",
+        "sticky_cta_click",
+        "faq_toggle",
+        "form_start",
+        "form_field_interact",
+        "form_submit_attempt",
+        "form_submit_success",
+        "form_submit_error",
+        "generate_lead",
+    ):
+        if event_name not in analytics_js:
+            fail(errors, f"analytics.js missing funnel event {event_name}")
+    if "sessionStorage" not in analytics_js:
+        fail(errors, "analytics.js must persist attribution in sessionStorage")
+    if "requestIdleCallback" not in analytics_js:
+        fail(errors, "analytics.js must load optional providers after idle/load")
+    if "location: true" not in analytics_js:
+        fail(errors, "analytics.js must keep location in the PII field blocklist")
+    if "placement:" not in analytics_js:
+        fail(errors, "analytics.js funnel events must send a placement parameter")
+    if re.search(r'dispatch\([^)]*location:', analytics_js):
+        fail(errors, "analytics.js must not send location as a funnel event parameter")
     if "shoalsAnalytics.trackForm" not in site_js:
         fail(errors, "site.js must report valid form submissions to analytics.js")
+    if "trackFormSuccess" not in site_js or "trackFormError" not in site_js:
+        fail(errors, "site.js must report form submit success and error to analytics.js")
+    for field in ATTRIBUTION_FIELDS:
+        if field not in site_js:
+            fail(errors, f"site.js must submit attribution field {field}")
 
     services = config.get("services", {})
     expected = set(EXPECTED_PHONES)
@@ -398,6 +494,15 @@ def main() -> int:
         hit = hashed_hit(text)
         if hit:
             fail(errors, f"blocked brand or personal-name hash {hit} in {rel}")
+        if path.suffix.lower() in {".html", ".css", ".js", ".json"}:
+            lowered_scan = text.lower()
+            blocked_brand = "project" + "crewai"
+            blocked_brand_spaced = "project" + " crew"
+            if blocked_brand in lowered_scan or blocked_brand_spaced in lowered_scan:
+                fail(errors, f"{rel} must contain zero blocked brand mentions")
+            for host in THIRD_PARTY_ANALYTICS_HOSTS:
+                if host in lowered_scan and path.suffix.lower() in {".html", ".json"}:
+                    fail(errors, f"{rel} must not hardcode optional analytics host {host}")
         if path.suffix.lower() in {".py", ".mjs"}:
             continue
         for pattern in FORBIDDEN:
@@ -550,6 +655,7 @@ def main() -> int:
             'name="consent_version"',
             'name="page_url"',
             'name="submitted_at"',
+            'data-clarity-mask="true"',
             "callback-form",
             'method="post"',
             'inputmode="tel"',
@@ -571,6 +677,9 @@ def main() -> int:
             fail(errors, f"{page.relative_to(ROOT)} consent checkbox must be unchecked by default")
         if 'name="consent_version" value="2026-12-22-v2"' not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing consent_version 2026-12-22-v2")
+        for field in ATTRIBUTION_FIELDS:
+            if f'name="{field}"' not in html:
+                fail(errors, f"{page.relative_to(ROOT)} missing hidden attribution field {field}")
         if page.parent.name == "boat-docks":
             if 'name="job_type"' not in html:
                 fail(errors, "boat-docks form must use job_type instead of service")
@@ -594,10 +703,16 @@ def main() -> int:
         if not h1_match or h1_match.group(1) != REFERRAL_SUBLINE:
             fail(errors, f"{page.relative_to(ROOT)} missing referral subline directly under the H1")
 
-    for legal in (ROOT / "privacy" / "index.html", ROOT / "terms" / "index.html"):
-        legal_html = legal.read_text(encoding="utf-8")
-        if "December 22, 2026" not in legal_html:
-            fail(errors, f"{legal.relative_to(ROOT)} missing effective date December 22, 2026")
+    privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
+    terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
+    if "December 27, 2026" not in privacy_html or "Last updated" not in privacy_html:
+        fail(errors, "privacy/index.html must show Last updated December 27, 2026")
+    if "December 22, 2026" not in terms_html:
+        fail(errors, "terms/index.html missing effective date December 22, 2026")
+    for legal, legal_html in (
+        (ROOT / "privacy" / "index.html", privacy_html),
+        (ROOT / "terms" / "index.html", terms_html),
+    ):
         if "Business mailing address" in legal_html or "P.O." in legal_html:
             fail(errors, f"{legal.relative_to(ROOT)} should omit mailing address until one exists")
 
@@ -612,6 +727,14 @@ def main() -> int:
         fail(errors, "privacy policy repeats the inactive provider fallback")
     if "GitHub, Inc." not in privacy:
         fail(errors, "privacy policy must name GitHub, Inc.")
+    if "Draft" in privacy:
+        fail(errors, "privacy policy must not contain Draft labels")
+    if "info@shoalscontractors.com" not in privacy:
+        fail(errors, "privacy policy must keep info@shoalscontractors.com")
+    if "privacy.microsoft.com/privacystatement" not in privacy:
+        fail(errors, "privacy policy must link the Microsoft Privacy Statement")
+    if "policies.google.com/technologies/partner-sites" not in privacy:
+        fail(errors, "privacy policy must link Google Privacy & Terms")
     terms = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
     if "Alabama law" not in terms:
         fail(errors, "terms must state Alabama governing law")

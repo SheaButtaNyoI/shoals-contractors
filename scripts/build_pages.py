@@ -47,6 +47,7 @@ FACEBOOK_LINK = (
     f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
 )
 EFFECTIVE_DATE = "December 22, 2026"
+PRIVACY_UPDATED_DATE = "December 27, 2026"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
 MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
@@ -98,6 +99,46 @@ SHARE_COPY = (
 GOOGLE_FONTS_COPY = (
     "Our pages load fonts from Google Fonts, so Google receives your IP address and browser "
     "information when a page loads."
+)
+ANALYTICS_COLLECT_COPY = (
+    "basic technical information such as browser type, pages visited, the page or search that "
+    "brought you here, campaign/UTM and referrer attribution (including UTM parameters and ad click IDs), the referring "
+    "page, device type, viewport size, session page views, and time on page, plus which buttons "
+    "or links were used (for example phone, email, quote buttons, FAQ opens, scroll depth, and "
+    "form submissions). We collect this through GoatCounter, a privacy-friendly, cookieless "
+    "website analytics service, through GitHub Pages hosting logs, and through first-touch "
+    "campaign and referrer attribution stored in your browser session storage. When you send a "
+    "callback request, that campaign, referrer, device, and viewport context is submitted with "
+    "the form. If we enable optional behavioral analytics or session-replay tools such as Google "
+    "Analytics 4, Microsoft Clarity, or advertising conversion pixels, those tools may also "
+    "receive page-visit and event information. Form fields that contain personal contact "
+    "information are masked from session replays. Analytics events do not include names, phone "
+    "numbers, email addresses, street addresses, or message text from the forms."
+)
+MICROSOFT_PRIVACY_URL = "https://privacy.microsoft.com/privacystatement"
+GOOGLE_PRIVACY_URL = "https://policies.google.com/technologies/partner-sites"
+ANALYTICS_SHARE_HTML = (
+    "GoatCounter provides privacy-friendly, cookieless website analytics, including counts of "
+    "page visits and button, link, and form-submit events (form field contents are not sent to "
+    "GoatCounter). If enabled by Shoals Contractors, optional third-party tools — including "
+    "Google Analytics 4 (Google LLC), Microsoft Clarity (Microsoft Corporation), or a dedicated "
+    "Meta advertising conversion pixel (Meta Platforms, Inc.) — may receive visit, device, and "
+    "interaction event data using cookies or similar identifiers. If Microsoft Clarity is enabled, "
+    "it captures behavioral metrics, heatmaps, and session replays to help us improve the site; "
+    "form fields containing personal contact information are masked from replays. See the "
+    f'<a href="{MICROSOFT_PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a> '
+    "and "
+    f'<a href="{GOOGLE_PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Google Privacy &amp; Terms</a> '
+    "for how those providers handle data."
+)
+PRIVACY_CHOICES_COPY = (
+    "You can ask us to tell you what information we have about you, correct it, or delete it, "
+    "and you can ask us not to share future requests. You can revoke consent to calls or texts "
+    "at any time by any reasonable means, including replying STOP to a text. You can also use "
+    "your browser's cookie and storage controls to clear session storage, install the Google "
+    "Analytics opt-out browser add-on, and turn on Do Not Track or Global Privacy Control. When "
+    "those privacy signals are on, optional analytics and advertising scripts stay off. Contact "
+    "us at {email} or through the service phone numbers listed on this site."
 )
 
 TOWNS = [
@@ -745,10 +786,36 @@ def honeypot(fid: str) -> str:
             </div>"""
 
 
+ATTRIBUTION_FIELDS = [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "fbclid",
+    "gclid",
+    "initial_referrer",
+    "landing_page",
+    "current_page",
+    "device_type",
+    "viewport",
+    "session_pageviews",
+    "time_on_page_sec",
+]
+
+
 def hidden_consent_fields() -> str:
     return f"""            <input type="hidden" name="consent_version" value="{CONSENT_VERSION}">
             <input type="hidden" name="page_url" value="">
             <input type="hidden" name="submitted_at" value="">"""
+
+
+def hidden_attribution_fields() -> str:
+    lines = [
+        f'            <input type="hidden" name="{name}" value="">'
+        for name in ATTRIBUTION_FIELDS
+    ]
+    return "\n".join(lines)
 
 
 def consent_box(fid: str, depth: int) -> str:
@@ -965,7 +1032,7 @@ def build_home() -> None:
           <h2>Request a call back</h2>
           <p>Tell us what you need and an independent local contractor for that service can contact you. It's free, and there's no obligation to hire anyone.</p>
         </div>
-        <form class="form-panel callback-form" data-trade="general" action="{FORMSPREE_ENDPOINT}" method="post" novalidate>
+        <form class="form-panel callback-form" data-trade="general" action="{FORMSPREE_ENDPOINT}" method="post" novalidate data-clarity-mask="true">
           <div class="form-grid">
 {honeypot("home")}
             <div>
@@ -1005,6 +1072,7 @@ def build_home() -> None:
               <textarea id="home-details" name="details" maxlength="600"></textarea>
             </div>
 {hidden_consent_fields()}
+{hidden_attribution_fields()}
 {consent_box("home", 0)}
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
@@ -1111,7 +1179,7 @@ def build_service(svc: dict) -> None:
         <div>
           <h2>{esc(svc["form_h"])}</h2>
         </div>
-        <form class="form-panel callback-form" data-trade="{slug}" action="{FORMSPREE_ENDPOINT}" method="post" novalidate>
+        <form class="form-panel callback-form" data-trade="{slug}" action="{FORMSPREE_ENDPOINT}" method="post" novalidate data-clarity-mask="true">
           <div class="form-grid">
 {honeypot(slug)}
             <input type="hidden" name="service" value="{slug}">
@@ -1136,6 +1204,7 @@ def build_service(svc: dict) -> None:
               <textarea id="{slug}-details" name="details" maxlength="600"></textarea>
             </div>
 {hidden_consent_fields()}
+{hidden_attribution_fields()}
 {consent_box(slug, 1)}
             <button class="btn btn-primary" type="submit">Send my request</button>
             <p class="form-status" role="status" aria-live="polite"></p>
@@ -1230,13 +1299,13 @@ def build_privacy() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Privacy Policy</h1>
-      <p><em>Effective date: <span data-config="effective">{EFFECTIVE_DATE}</span></em></p>
+      <p><em>Last updated: <span data-config="privacy-updated">{PRIVACY_UPDATED_DATE}</span></em></p>
       <p>Shoals Contractors ("we," "us") is an independent local referral service operated by <span data-config="entity">Shoals Contractors</span>. This policy explains what information we collect when you call or use our website, how we use it, and who we share it with.</p>
       <h2>Information we collect</h2>
       <ul class="list-plain">
         <li><strong>Information you give us on a form:</strong> your name, phone number, town or ZIP, the service you need, whether it's urgent, anything you choose to write in the details box, and consent records such as the consent version, page URL, and submission time.</li>
         <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Calls are not recorded.</span></li>
-        <li><strong>Website information:</strong> basic technical information such as browser type, pages visited, the page or search that brought you here, and which buttons or links were used (for example phone, email, quote buttons, and form submissions), collected through GoatCounter, a privacy-friendly, cookieless website analytics service, and through GitHub Pages hosting logs. Those click and form-submit counts do not include names, phone numbers, email addresses, or message text from the forms.</li>
+        <li><strong>Website information:</strong> {esc(ANALYTICS_COLLECT_COPY)}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
       </ul>
       <p>Please don't send sensitive information, such as payment details or Social Security numbers, through our forms. We don't ask for payment.</p>
@@ -1254,21 +1323,23 @@ def build_privacy() -> None:
         <li><strong>Formspree, Inc.</strong> processes quote form submissions.</li>
         <li><strong>Twilio Inc.</strong> provides phone and call routing.</li>
         <li><strong>GitHub Pages / GitHub, Inc.</strong> hosts this website. GitHub Pages (GitHub, Inc.) receives standard hosting logs.</li>
-        <li><strong>GoatCounter</strong> provides privacy-friendly, cookieless website analytics, including counts of page visits and of button, link, and form-submit events. Form field contents are not sent to GoatCounter.</li>
+        <li><strong>GoatCounter and optional analytics:</strong> {ANALYTICS_SHARE_HTML}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
         <li><strong>When required by law,</strong> or to protect our rights or the safety of others.</li>
       </ul>
       <p>{esc(SHARE_COPY)}</p>
+      <h2>Cookies, session storage, and optional analytics</h2>
+      <p>GoatCounter is cookieless. We use browser session storage to remember first-touch campaign tags, the referring page, the landing page, and a session page-view count while you move between pages on this site. Optional tools such as Google Analytics 4, Microsoft Clarity, or advertising conversion pixels may use cookies or similar storage if we enable them. Form fields that contain personal contact information are masked from session replays.</p>
       <h2>Calls and recording</h2>
       <p data-recording-copy>Calls are not recorded.</p>
       <h2>How long we keep it</h2>
       <p>{esc(RETENTION_COPY)}</p>
       <h2>Your choices</h2>
-      <p>You can ask us to tell you what information we have about you, correct it, or delete it, and you can ask us not to share future requests. You can revoke consent to calls or texts at any time by any reasonable means, including replying STOP to a text. Contact us at <span data-config="email-link">{MAILTO_LINK}</span> or through the service phone numbers listed on this site.</p>
+      <p>{PRIVACY_CHOICES_COPY.format(email=f'<span data-config="email-link">{MAILTO_LINK}</span>')}</p>
       <h2>Children</h2>
       <p>This site is meant for adults looking for home services. We don't knowingly collect information from children under 13.</p>
       <h2>Changes</h2>
-      <p>If we change this policy, we'll update the effective date above.</p>
+      <p>If we change this policy, we'll update the last updated date above.</p>
       <h2>Contact</h2>
       <p><span data-config="entity">Shoals Contractors</span><br>
       Lauderdale &amp; Colbert counties, Alabama<br>

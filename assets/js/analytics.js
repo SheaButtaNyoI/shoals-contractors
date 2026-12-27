@@ -1,5 +1,7 @@
-/* Shoals Contractors — GoatCounter custom events.
-   One delegated listener covers every page. Payloads never include form field values. */
+/* Shoals Contractors — full-funnel analytics.
+   GoatCounter stays active. GA4, Microsoft Clarity, and Meta Pixel load only when
+   dedicated Shoals IDs are present in config. Event payloads never include names,
+   phone numbers, emails, street addresses, or free-text message bodies. */
 (function () {
   var SERVICES = [
     "mobile-home-setup",
@@ -23,8 +25,43 @@
     "sheffield",
     "rogersville"
   ];
+  var ATTR_KEYS = [
+    "utm_source",
+    "utm_medium",
+    "utm_campaign",
+    "utm_term",
+    "utm_content",
+    "fbclid",
+    "gclid"
+  ];
+  var FORM_ATTR_FIELDS = ATTR_KEYS.concat([
+    "initial_referrer",
+    "landing_page",
+    "current_page",
+    "device_type",
+    "viewport",
+    "session_pageviews",
+    "time_on_page_sec"
+  ]);
+  var STORAGE_KEY = "shoals_attr";
+  var LANDING_FLAG = "shoals_attr_landing";
+  var PII_FIELD_NAMES = {
+    name: true,
+    phone: true,
+    email: true,
+    details: true,
+    location: true,
+    extra: true,
+    job_type: true
+  };
   var pending = [];
   var flushTimer = 0;
+  var pageStartedAt = Date.now();
+  var scrollSeen = {};
+  var formStarted = {};
+  var fieldTouched = {};
+  var providersRequested = false;
+  var clarityTagsApplied = false;
 
   function slug(value) {
     return String(value || "")
@@ -103,6 +140,156 @@
     return "page";
   }
 
+  function filled(value) {
+    return String(value || "").trim().length > 0;
+  }
+
+  function deviceType() {
+    var width = window.innerWidth || document.documentElement.clientWidth || 0;
+    if (width > 0 && width < 768) return "mobile";
+    if (width >= 768 && width < 1024) return "tablet";
+    return "desktop";
+  }
+
+  function viewportSize() {
+    var width = window.innerWidth || document.documentElement.clientWidth || 0;
+    var height = window.innerHeight || document.documentElement.clientHeight || 0;
+    return String(width) + "x" + String(height);
+  }
+
+  function timeOnPageSec() {
+    return String(Math.max(0, Math.round((Date.now() - pageStartedAt) / 1000)));
+  }
+
+  function currentPage() {
+    return String(location.pathname || "/") + String(location.search || "");
+  }
+
+  function referrerHost(referrer) {
+    var value = String(referrer || "");
+    if (!value || value === "direct") return "direct";
+    try {
+      return new URL(value).host || "direct";
+    } catch (err) {
+      return "direct";
+    }
+  }
+
+  function readStore() {
+    try {
+      var raw = sessionStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function writeStore(data) {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (err) {}
+  }
+
+  function urlAttribution() {
+    var params = new URLSearchParams(location.search || "");
+    var found = {};
+    var hasNew = false;
+    for (var i = 0; i < ATTR_KEYS.length; i++) {
+      var key = ATTR_KEYS[i];
+      var value = String(params.get(key) || "").trim();
+      found[key] = value;
+      if (value) hasNew = true;
+    }
+    found.hasNew = hasNew;
+    return found;
+  }
+
+  function captureAttribution() {
+    var stored = readStore() || {};
+    var incoming = urlAttribution();
+    var firstVisit = !stored.landing_page;
+    if (firstVisit) {
+      stored.initial_referrer = document.referrer || "direct";
+      stored.landing_page = currentPage();
+      stored.session_pageviews = 0;
+      for (var i = 0; i < ATTR_KEYS.length; i++) {
+        stored[ATTR_KEYS[i]] = incoming[ATTR_KEYS[i]] || "";
+      }
+    } else if (incoming.hasNew) {
+      for (var j = 0; j < ATTR_KEYS.length; j++) {
+        if (incoming[ATTR_KEYS[j]]) stored[ATTR_KEYS[j]] = incoming[ATTR_KEYS[j]];
+      }
+    }
+    stored.session_pageviews = Number(stored.session_pageviews || 0) + 1;
+    stored.device_type = deviceType();
+    writeStore(stored);
+    return stored;
+  }
+
+  function attributionSnapshot() {
+    var stored = readStore() || captureAttribution();
+    var snap = {};
+    for (var i = 0; i < ATTR_KEYS.length; i++) {
+      snap[ATTR_KEYS[i]] = stored[ATTR_KEYS[i]] || "";
+    }
+    snap.initial_referrer = stored.initial_referrer || "direct";
+    snap.landing_page = stored.landing_page || currentPage();
+    snap.current_page = currentPage();
+    snap.device_type = deviceType();
+    snap.viewport = viewportSize();
+    snap.session_pageviews = String(stored.session_pageviews || 1);
+    snap.time_on_page_sec = timeOnPageSec();
+    snap.referrer_host = referrerHost(snap.initial_referrer);
+    return snap;
+  }
+
+  function setField(form, name, value) {
+    var el = form.elements[name];
+    if (el) el.value = value == null ? "" : String(value);
+  }
+
+  function stampForms() {
+    var snap = attributionSnapshot();
+    document.querySelectorAll("form.callback-form").forEach(function (form) {
+      for (var i = 0; i < FORM_ATTR_FIELDS.length; i++) {
+        setField(form, FORM_ATTR_FIELDS[i], snap[FORM_ATTR_FIELDS[i]]);
+      }
+    });
+    return snap;
+  }
+
+  function looksLikePii(value) {
+    var text = String(value || "");
+    if (!text) return false;
+    if (text.indexOf("@") !== -1) return true;
+    if (/tel:/i.test(text)) return true;
+    var onlyDigits = text.replace(/\D/g, "");
+    if (onlyDigits.length >= 10 && onlyDigits.length >= text.replace(/\s/g, "").length - 2) return true;
+    return false;
+  }
+
+  function cleanParams(params) {
+    var out = {};
+    if (!params) return out;
+    Object.keys(params).forEach(function (key) {
+      if (PII_FIELD_NAMES[key]) return;
+      var value = params[key];
+      if (value == null) return;
+      var text = String(value).slice(0, 180);
+      if (looksLikePii(text)) return;
+      out[key] = text;
+    });
+    return out;
+  }
+
+  function titleFor(name, params) {
+    var bits = [name];
+    Object.keys(params || {}).forEach(function (key) {
+      if (params[key]) bits.push(key + "=" + params[key]);
+    });
+    return bits.join(" ").slice(0, 180);
+  }
+
   function flushPending() {
     var gc = window.goatcounter;
     if (!gc || typeof gc.count !== "function") return false;
@@ -145,6 +332,41 @@
     } catch (err) {}
   }
 
+  function applyClarityTags() {
+    if (clarityTagsApplied) return;
+    if (typeof window.clarity !== "function") return;
+    var snap = attributionSnapshot();
+    try {
+      window.clarity("set", "utm_source", snap.utm_source || "none");
+      window.clarity("set", "utm_campaign", snap.utm_campaign || "none");
+      window.clarity("set", "device_type", snap.device_type || deviceType());
+      clarityTagsApplied = true;
+    } catch (err) {}
+  }
+
+  function dispatch(name, params, options) {
+    var clean = cleanParams(params);
+    var opts = options || {};
+    count(name, titleFor(name, clean));
+    try {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", name, clean);
+        if (opts.ga4Lead) window.gtag("event", "generate_lead", clean);
+      }
+    } catch (err) {}
+    try {
+      if (typeof window.clarity === "function") {
+        applyClarityTags();
+        window.clarity("event", name);
+      }
+    } catch (err) {}
+    try {
+      if (typeof window.fbq === "function" && opts.metaEvent) {
+        window.fbq("track", opts.metaEvent);
+      }
+    } catch (err) {}
+  }
+
   function trackPhone(link) {
     var page = pageKey();
     var place = placementFor(link);
@@ -152,6 +374,10 @@
     if (service === "general") service = "";
     var path = "click/phone/" + page + "/" + place + (service ? "/" + service : "");
     count(path, "Phone click: " + page + " / " + place + (service ? " / " + service : ""));
+    dispatch("phone_call_click", {
+      trade: service || page,
+      placement: place
+    }, { metaEvent: "Contact" });
   }
 
   function trackEmail(link) {
@@ -173,6 +399,7 @@
       "click/service/" + service,
       "Service click: " + service + " from " + page + " / " + place
     );
+    dispatch("trade_card_click", { trade: service, placement: place });
   }
 
   function trackNav(target, place) {
@@ -196,6 +423,16 @@
     return "callback-" + slug(trade);
   }
 
+  function formTrade(form) {
+    var trade = (form && form.getAttribute("data-trade")) || pageKey();
+    try {
+      if (form && form.elements && form.elements.service && form.elements.service.value) {
+        trade = slug(form.elements.service.value);
+      }
+    } catch (err) {}
+    return trade || "general";
+  }
+
   function trackForm(form) {
     if (!form) return;
     var name = formName(form);
@@ -209,6 +446,31 @@
     count(path, "Form submit: " + name + (service && service !== "unknown" ? " / " + service : ""));
   }
 
+  function trackFormAttempt(form) {
+    stampForms();
+    dispatch("form_submit_attempt", {
+      trade: formTrade(form),
+      placement: pageKey()
+    });
+  }
+
+  function trackFormSuccess(form) {
+    dispatch("form_submit_success", {
+      trade: formTrade(form),
+      placement: pageKey()
+    }, { ga4Lead: true, metaEvent: "Lead" });
+  }
+
+  function trackFormError(form, detail) {
+    var payload = {
+      trade: formTrade(form),
+      placement: pageKey()
+    };
+    if (detail && detail.status) payload.http_status = String(detail.status);
+    if (detail && detail.validation_errors != null) payload.validation_errors = String(detail.validation_errors);
+    dispatch("form_submit_error", payload);
+  }
+
   function isOutbound(link) {
     var href = link.getAttribute("href") || "";
     if (!/^https?:\/\//i.test(href)) return false;
@@ -220,6 +482,11 @@
     }
   }
 
+  function isFacebookHost(host) {
+    var value = String(host || "").toLowerCase();
+    return value === "facebook.com" || value === "www.facebook.com" || value.slice(-13) === ".facebook.com" || value === "fb.com" || value === "www.fb.com";
+  }
+
   function onClick(event) {
     try {
       var node = event.target;
@@ -228,6 +495,13 @@
       if (!node || !node.closest) return;
       var link = node.closest("a, button");
       if (!link) return;
+
+      if (link.closest && link.closest("[data-sticky-cta], .sticky-bar")) {
+        dispatch("sticky_cta_click", {
+          trade: (document.body && document.body.getAttribute("data-trade")) || pageKey(),
+          placement: "sticky"
+        });
+      }
 
       if (link.matches && link.matches("button.nav-toggle")) {
         trackNav("menu", "header");
@@ -246,7 +520,13 @@
         return;
       }
       if (isOutbound(link)) {
-        trackOutbound(new URL(href, location.href).host);
+        var outbound = new URL(href, location.href);
+        trackOutbound(outbound.host);
+        var outboundPlace = placementFor(link);
+        if (isFacebookHost(outbound.host)) {
+          dispatch("facebook_page_click", { host: outbound.host, placement: outboundPlace });
+        }
+        dispatch("outbound_link_click", { host: outbound.host, placement: outboundPlace });
         return;
       }
 
@@ -274,6 +554,7 @@
       }
       if (service) {
         trackNav(service, place);
+        dispatch("trade_card_click", { trade: service, placement: place });
         return;
       }
 
@@ -291,11 +572,180 @@
     } catch (err) {}
   }
 
+  function scrollPercent() {
+    var doc = document.documentElement;
+    var body = document.body;
+    var scrollTop = window.pageYOffset || doc.scrollTop || body.scrollTop || 0;
+    var height = Math.max(doc.scrollHeight, body.scrollHeight) - window.innerHeight;
+    if (height <= 0) return 100;
+    return Math.round((scrollTop / height) * 100);
+  }
+
+  function onScroll() {
+    var pct = scrollPercent();
+    [25, 50, 75, 90].forEach(function (mark) {
+      if (pct >= mark && !scrollSeen[mark]) {
+        scrollSeen[mark] = true;
+        dispatch("scroll_depth", { percent: String(mark), placement: pageKey() });
+      }
+    });
+  }
+
+  function onFaqToggle(event) {
+    var details = event.target;
+    if (!details || details.tagName !== "DETAILS" || !details.open) return;
+    if (!details.closest || !details.closest(".faq, #faq")) return;
+    dispatch("faq_toggle", { placement: pageKey() });
+  }
+
+  function formKey(form) {
+    return formName(form) + "@" + pageKey();
+  }
+
+  function onFormFocus(event) {
+    var field = event.target;
+    if (!field || !field.form || !field.form.classList || !field.form.classList.contains("callback-form")) return;
+    var form = field.form;
+    var key = formKey(form);
+    if (!formStarted[key]) {
+      formStarted[key] = true;
+      dispatch("form_start", { trade: formTrade(form), placement: pageKey() });
+    }
+    var fieldName = field.getAttribute("name") || "";
+    if (!fieldName || fieldName === "_gotcha" || field.type === "hidden") return;
+    var touchKey = key + ":" + fieldName;
+    if (fieldTouched[touchKey]) return;
+    fieldTouched[touchKey] = true;
+    dispatch("form_field_interact", {
+      field: fieldName,
+      trade: formTrade(form),
+      placement: pageKey()
+    });
+  }
+
+  function maybeTrackLanding() {
+    try {
+      if (sessionStorage.getItem(LANDING_FLAG) === "1") return;
+      sessionStorage.setItem(LANDING_FLAG, "1");
+    } catch (err) {}
+    var snap = attributionSnapshot();
+    dispatch("attribution_landing", {
+      utm_source: snap.utm_source,
+      utm_medium: snap.utm_medium,
+      utm_campaign: snap.utm_campaign,
+      referrer_host: snap.referrer_host,
+      device_type: snap.device_type
+    });
+  }
+
+  function privacyOptOut() {
+    try {
+      if (navigator.globalPrivacyControl === true) return true;
+      var dnt = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
+      if (dnt === "1" || dnt === "yes") return true;
+    } catch (err) {}
+    return false;
+  }
+
+  function injectScript(src) {
+    var script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.defer = true;
+    document.head.appendChild(script);
+    return script;
+  }
+
+  function loadGa4(id) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+    window.gtag("js", new Date());
+    window.gtag("config", id, { anonymize_ip: true });
+    injectScript("https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(id));
+  }
+
+  function loadClarity(id) {
+    window.clarity = window.clarity || function () {
+      (window.clarity.q = window.clarity.q || []).push(arguments);
+    };
+    injectScript("https://www.clarity.ms/tag/" + encodeURIComponent(id));
+    window.setTimeout(applyClarityTags, 1200);
+  }
+
+  function loadMeta(id) {
+    if (!window.fbq) {
+      var n = window.fbq = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!window._fbq) window._fbq = n;
+      n.push = n;
+      n.loaded = true;
+      n.version = "2.0";
+      n.queue = [];
+    }
+    injectScript("https://connect.facebook.net/en_US/fbevents.js");
+    window.fbq("init", id);
+    window.fbq("track", "PageView");
+  }
+
+  function loadProviders(config) {
+    if (providersRequested) return;
+    providersRequested = true;
+    if (privacyOptOut()) return;
+    var analytics = (config && config.analytics) || {};
+    var ga4 = String(analytics.ga4MeasurementId || "").trim();
+    var clarityId = String(analytics.clarityProjectId || "").trim();
+    var pixel = String(analytics.metaPixelId || "").trim();
+    if (!ga4 && !clarityId && !pixel) return;
+    if (ga4) loadGa4(ga4);
+    if (clarityId) loadClarity(clarityId);
+    if (pixel) loadMeta(pixel);
+  }
+
+  function afterLoadIdle(fn) {
+    function run() {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(function () { fn(); }, { timeout: 2500 });
+      } else {
+        window.setTimeout(fn, 1);
+      }
+    }
+    if (document.readyState === "complete") run();
+    else window.addEventListener("load", run);
+  }
+
+  function startProviders() {
+    var ready = window.SHOALS_CONFIG_READY || Promise.resolve(window.SHOALS_CONFIG || {});
+    ready.then(function (config) {
+      afterLoadIdle(function () {
+        loadProviders(config || window.SHOALS_CONFIG || {});
+      });
+    }).catch(function () {});
+  }
+
   window.shoalsAnalytics = {
     count: count,
+    dispatch: dispatch,
     trackForm: trackForm,
+    trackFormAttempt: trackFormAttempt,
+    trackFormSuccess: trackFormSuccess,
+    trackFormError: trackFormError,
+    stampForms: stampForms,
+    attribution: attributionSnapshot,
     pageKey: pageKey
   };
 
+  captureAttribution();
+  stampForms();
+  maybeTrackLanding();
+  startProviders();
+
   document.addEventListener("click", onClick, true);
+  document.addEventListener("scroll", onScroll, { passive: true });
+  document.addEventListener("toggle", onFaqToggle, true);
+  document.addEventListener("focusin", onFormFocus, true);
+  document.addEventListener("input", onFormFocus, true);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", stampForms);
+  }
 })();
