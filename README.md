@@ -64,7 +64,7 @@ Each live `(256)` button or number is shown with this disclaimer:
 | `formProvider` | Form processor name |
 | `callTrackingProvider` | Phone or call-tracking provider name |
 | `analyticsProvider` | Analytics provider name, if used |
-| `analytics` | GoatCounter provider, site code, and count endpoint, plus empty `ga4MeasurementId`, `clarityProjectId`, and `metaPixelId` until dedicated Shoals IDs are added |
+| `analytics` | GoatCounter provider, site code, and count endpoint, plus Shoals `ga4MeasurementId` `G-RR1FZL7L38` and `clarityProjectId` `zzuglaebj2`. `metaPixelId` stays empty until a dedicated Meta pixel is added |
 | `retentionPeriod` | How long form and call records are kept |
 | `callRecordingEnabled` | Set `true` only if calls are actually recorded |
 | `formEndpoint` | Formspree form URL used by every callback form |
@@ -87,7 +87,7 @@ Every HTML page loads the Shoals Contractors GoatCounter script:
 
 Custom click and conversion events are recorded by the shared `assets/js/analytics.js` script, which every page loads after `site.js`. Events use `window.goatcounter.count({ path, title, event: true })` and never include form field values. Dashboard: [shoalscontractors.goatcounter.com](https://shoalscontractors.goatcounter.com/).
 
-Keep `config.js` and `assets/js/config.js` in sync with `site-config.json`. Optional Google Analytics 4, Microsoft Clarity, and Meta Pixel IDs stay empty until dedicated Shoals Contractors IDs are pasted in. Empty IDs mean those third-party scripts never load.
+Keep `config.js` and `assets/js/config.js` in sync with `site-config.json`. Google Analytics 4 (`G-RR1FZL7L38`) and Microsoft Clarity (`zzuglaebj2`) load after `load`/`requestIdleCallback` unless Do Not Track or Global Privacy Control is on. `metaPixelId` stays empty, so the Meta Pixel script does not load.
 
 Funnel events use `snake_case` names and never include names, phone numbers, emails, street addresses, or message bodies:
 

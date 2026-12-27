@@ -57,6 +57,48 @@ const OPTIONAL_ANALYTICS_HOSTS = [
   "clarity.ms",
   "connect.facebook.net",
 ];
+const GA4_SCRIPT = "googletagmanager.com/gtag/js?id=G-RR1FZL7L38";
+const CLARITY_SCRIPT = "clarity.ms/tag/zzuglaebj2";
+const META_HOST = "connect.facebook.net";
+
+async function stubOptionalAnalytics(page, hits) {
+  await page.setRequestInterception(true);
+  page.on("request", (req) => {
+    const url = req.url();
+    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) {
+      hits.push(url);
+      req.respond({
+        status: 200,
+        contentType: "application/javascript",
+        body: "/* shoals qa stub: do not contact live analytics dashboards */",
+      }).catch(() => {});
+      return;
+    }
+    req.continue().catch(() => {});
+  });
+}
+
+async function waitForLiveAnalytics(hits, timeoutMs = 4500) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const ga4 = hits.some((url) => url.includes(GA4_SCRIPT));
+    const clarity = hits.some((url) => url.includes(CLARITY_SCRIPT));
+    if (ga4 && clarity) return;
+    await new Promise((resolve) => setTimeout(resolve, 150));
+  }
+}
+
+function assertNormalAnalytics(label, hits) {
+  if (!hits.some((url) => url.includes(GA4_SCRIPT))) {
+    failures.push(`${label} missing GA4 request ${GA4_SCRIPT}: ${hits.join(", ") || "none"}`);
+  }
+  if (!hits.some((url) => url.includes(CLARITY_SCRIPT))) {
+    failures.push(`${label} missing Clarity request ${CLARITY_SCRIPT}: ${hits.join(", ") || "none"}`);
+  }
+  if (hits.some((url) => url.includes(META_HOST))) {
+    failures.push(`${label} Meta Pixel request fired while metaPixelId is empty: ${hits.join(", ")}`);
+  }
+}
 
 function relLum(hex) {
   const h = hex.replace("#", "");
@@ -108,13 +150,10 @@ for (const vp of VIEWPORTS) {
   await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
   const consoleErrors = [];
   const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
-  });
-  page.on("request", (req) => {
-    const url = req.url();
-    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) optionalAnalyticsHits.push(url);
   });
 
   for (const route of PAGES) {
@@ -129,6 +168,7 @@ for (const vp of VIEWPORTS) {
       return !slot || slot.querySelector("a[href^='tel:'], .phone-status, .phone-disclaimer") || slot.textContent.trim().length > 0;
     }, { timeout: 5000 }).catch(() => {});
     await new Promise((r) => setTimeout(r, 300));
+    await waitForLiveAnalytics(optionalAnalyticsHits);
 
     const metrics = await page.evaluate((expected) => {
       const doc = document.documentElement;
@@ -255,9 +295,7 @@ for (const vp of VIEWPORTS) {
     if (metrics.forms.some((form) => !form.clarityMask || !form.attribution)) {
       failures.push(`${vp.name} ${route} form missing Clarity mask or hidden attribution fields`);
     }
-    if (optionalAnalyticsHits.length) {
-      failures.push(`${vp.name} ${route} optional analytics requests fired: ${optionalAnalyticsHits.join(", ")}`);
-    }
+    assertNormalAnalytics(`${vp.name} ${route}`, optionalAnalyticsHits);
     if (metrics.missingDisclaimer) failures.push(`${vp.name} ${route} live phone missing disclaimer`);
     if (!metrics.disclaimers.length) failures.push(`${vp.name} ${route} phone disclaimer not rendered`);
     if (metrics.disclaimers.some((text) => text !== PHONE_DISCLAIMER)) {
@@ -325,6 +363,8 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
   const consoleErrors = [];
+  const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error" && !/status of 404/.test(msg.text())) consoleErrors.push(msg.text());
@@ -367,6 +407,8 @@ for (const vp of VIEWPORTS) {
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   const events = [];
+  const optionalAnalyticsHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   await page.evaluateOnNewDocument(() => {
     window.__gcEvents = [];
     window.goatcounter = {
@@ -527,13 +569,10 @@ for (const vp of VIEWPORTS) {
   await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
   const optionalAnalyticsHits = [];
   const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
-  });
-  page.on("request", (req) => {
-    const url = req.url();
-    if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) optionalAnalyticsHits.push(url);
   });
   const landing = BASE + "/?utm_source=facebook&utm_medium=social&utm_campaign=launch_test&fbclid=test123";
   await page.goto(landing, { waitUntil: "networkidle0", timeout: 30000 });
@@ -580,8 +619,33 @@ for (const vp of VIEWPORTS) {
   if (!septicAttr.landing_page.includes("utm_source=facebook")) failures.push(`septic landing_page lost first-touch query: ${septicAttr.landing_page}`);
   if (!septicAttr.current_page.includes("/septic")) failures.push(`septic current_page mismatch: ${septicAttr.current_page}`);
   if (Number(septicAttr.session_pageviews) < 2) failures.push(`session_pageviews did not increment: ${septicAttr.session_pageviews}`);
-  if (optionalAnalyticsHits.length) failures.push(`optional analytics requests fired during attribution QA: ${optionalAnalyticsHits.join(", ")}`);
+  await waitForLiveAnalytics(optionalAnalyticsHits);
+  assertNormalAnalytics("attribution QA", optionalAnalyticsHits);
   if (consoleErrors.length) failures.push(`attribution QA console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.evaluateOnNewDocument(() => {
+    Object.defineProperty(navigator, "globalPrivacyControl", { configurable: true, get: () => true });
+    Object.defineProperty(navigator, "doNotTrack", { configurable: true, get: () => "1" });
+    window.doNotTrack = "1";
+  });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await new Promise((resolve) => setTimeout(resolve, 3000));
+  if (optionalAnalyticsHits.some((url) => url.includes("googletagmanager.com") || url.includes("clarity.ms") || url.includes(META_HOST))) {
+    failures.push(`GPC/DNT visit still requested optional analytics: ${optionalAnalyticsHits.join(", ")}`);
+  }
+  if (consoleErrors.length) failures.push(`GPC/DNT QA console: ${consoleErrors.join(" | ")}`);
   await page.close();
 }
 

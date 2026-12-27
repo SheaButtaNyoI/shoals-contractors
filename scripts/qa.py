@@ -131,11 +131,11 @@ ATTRIBUTION_FIELDS = [
     "session_pageviews",
     "time_on_page_sec",
 ]
-ANALYTICS_PROVIDER_KEYS = [
-    "ga4MeasurementId",
-    "clarityProjectId",
-    "metaPixelId",
-]
+ANALYTICS_PROVIDER_IDS = {
+    "ga4MeasurementId": "G-RR1FZL7L38",
+    "clarityProjectId": "zzuglaebj2",
+    "metaPixelId": "",
+}
 THIRD_PARTY_ANALYTICS_HOSTS = [
     "googletagmanager.com",
     "google-analytics.com",
@@ -362,17 +362,17 @@ def main() -> int:
         fail(errors, "site-config.json analytics.siteCode must be shoalscontractors")
     if analytics.get("endpoint") != "https://shoalscontractors.goatcounter.com/count":
         fail(errors, "site-config.json analytics.endpoint is incorrect")
-    for key in ANALYTICS_PROVIDER_KEYS:
-        if analytics.get(key) != "":
-            fail(errors, f"site-config.json analytics.{key} must stay empty until a Shoals ID is added")
-        needle = f'"{key}": ""'
-        js_needle = f'{key}: ""'
-        if needle not in (ROOT / "site-config.json").read_text(encoding="utf-8"):
-            fail(errors, f"site-config.json must keep analytics.{key} empty")
+    for key, expected_id in ANALYTICS_PROVIDER_IDS.items():
+        if analytics.get(key) != expected_id:
+            fail(errors, f"site-config.json analytics.{key} must be {expected_id!r}")
+        json_needle = f'"{key}": "{expected_id}"'
+        js_needle = f'{key}: "{expected_id}"'
+        if json_needle not in (ROOT / "site-config.json").read_text(encoding="utf-8"):
+            fail(errors, f"site-config.json must set analytics.{key} to {expected_id!r}")
         if js_needle not in config_js:
-            fail(errors, f"config.js must keep analytics.{key} empty")
+            fail(errors, f"config.js must set analytics.{key} to {expected_id!r}")
         if js_needle not in assets_config_js:
-            fail(errors, f"assets/js/config.js must keep analytics.{key} empty")
+            fail(errors, f"assets/js/config.js must set analytics.{key} to {expected_id!r}")
     if '"provider": "GoatCounter"' not in config_js and "provider: \"GoatCounter\"" not in config_js:
         fail(errors, "config.js missing GoatCounter analytics provider")
     if "shoalscontractors.goatcounter.com/count" not in config_js:

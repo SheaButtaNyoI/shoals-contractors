@@ -18,8 +18,8 @@
     "provider": "GoatCounter",
     "siteCode": "shoalscontractors",
     "endpoint": "https://shoalscontractors.goatcounter.com/count",
-    "ga4MeasurementId": "",
-    "clarityProjectId": "",
+    "ga4MeasurementId": "G-RR1FZL7L38",
+    "clarityProjectId": "zzuglaebj2",
     "metaPixelId": ""
   },
   "retentionPeriod": "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
