@@ -130,6 +130,7 @@ for (const vp of VIEWPORTS) {
       const privacyLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /privacy\/?$/.test(a.getAttribute("href") || "")) : null;
       const termsLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /terms\/?$/.test(a.getAttribute("href") || "")) : null;
       const goat = Boolean(document.querySelector('script[data-goatcounter="https://shoalscontractors.goatcounter.com/count"]'));
+      const analytics = Boolean(document.querySelector('script[src*="assets/js/analytics.js"]'));
       const subline = document.querySelector(".hero-subline");
       const h1Next = h1 && h1.nextElementSibling;
       const disclaimers = [...document.querySelectorAll(".phone-disclaimer")].map((el) => el.textContent.trim());
@@ -168,6 +169,7 @@ for (const vp of VIEWPORTS) {
         privacyLink,
         termsLink,
         goat,
+        analytics,
         h1: h1 ? h1.textContent.trim() : "",
         subline: subline ? subline.textContent.trim() : "",
         sublineDirect: Boolean(h1Next && h1Next.classList.contains("hero-subline")),
@@ -189,6 +191,7 @@ for (const vp of VIEWPORTS) {
     if (metrics.privacyLink === false) failures.push(`${vp.name} ${route} consent missing Privacy Policy link`);
     if (metrics.termsLink === false) failures.push(`${vp.name} ${route} consent missing Terms of Use link`);
     if (!metrics.goat) failures.push(`${vp.name} ${route} GoatCounter script missing`);
+    if (!metrics.analytics) failures.push(`${vp.name} ${route} GoatCounter event script missing`);
     if (metrics.footerCredit !== 'Managed by ProjectCrewAI · <a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>') {
       failures.push(`${vp.name} ${route} footer credit missing or altered`);
     }
@@ -290,6 +293,115 @@ for (const vp of VIEWPORTS) {
   if (nested.overflow > 1) failures.push(`nested 404 horizontal overflow ${nested.overflow}px`);
   if (failedAssets.length) failures.push(`nested 404 missing assets: ${failedAssets.join(", ")}`);
   if (consoleErrors.length) failures.push(`nested 404 console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 900, deviceScaleFactor: 1 });
+  const events = [];
+  await page.evaluateOnNewDocument(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('a[href^="tel:"]', { timeout: 5000 });
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    const phone = document.querySelector('.card a[href^="tel:"]');
+    const mail = document.querySelector('a[href^="mailto:"]');
+    const service = document.querySelector("a.card-link");
+    const cta = document.querySelector(".sticky-bar a");
+    [phone, mail, service, cta].forEach((el) => {
+      el && el.addEventListener("click", (event) => event.preventDefault());
+    });
+    phone && phone.click();
+    mail && mail.click();
+    service && service.click();
+    cta && cta.click();
+  });
+  const homeEvents = await page.evaluate(() => window.__gcEvents || []);
+  const paths = homeEvents.map((item) => item && item.path);
+  if (!paths.some((path) => /^click\/phone\/home\/card\//.test(path || ""))) {
+    failures.push(`home phone card event missing: ${paths.join(", ")}`);
+  }
+  if (!paths.includes("click/email/home/footer")) {
+    failures.push(`home email event missing: ${paths.join(", ")}`);
+  }
+  if (!paths.some((path) => /^click\/service\//.test(path || ""))) {
+    failures.push(`home service card event missing: ${paths.join(", ")}`);
+  }
+  if (!paths.some((path) => /^click\/cta\/home\/request-callback\//.test(path || ""))) {
+    failures.push(`home CTA event missing: ${paths.join(", ")}`);
+  }
+  if (homeEvents.some((item) => !item || item.event !== true || !item.path || !item.title)) {
+    failures.push("home GoatCounter payloads must include path, title, and event:true");
+  }
+  const leaked = JSON.stringify(homeEvents).toLowerCase();
+  if (leaked.includes("info@") || leaked.includes("256588") || leaked.includes("tel:")) {
+    failures.push("GoatCounter event payloads must not include phone numbers or email addresses");
+  }
+
+  await page.goto(BASE + "/septic/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector('a[href^="tel:"]', { timeout: 5000 });
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    const phone = document.querySelector('.hero a[href^="tel:"], [data-phone-slot] a[href^="tel:"]');
+    phone && phone.addEventListener("click", (event) => event.preventDefault());
+    phone && phone.click();
+  });
+  const septicEvents = await page.evaluate(() => window.__gcEvents || []);
+  const septicPaths = septicEvents.map((item) => item && item.path);
+  if (!septicPaths.some((path) => /^click\/phone\/septic\/(hero-phone|sticky)\//.test(path || ""))) {
+    failures.push(`septic phone event missing: ${septicPaths.join(", ")}`);
+  }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    window.fetch = async () => ({ ok: true });
+  });
+  await page.type("#septic-name", "Test User");
+  await page.type("#septic-phone", "2565550100");
+  await page.type("#septic-location", "Florence");
+  await page.click('input[name="urgency"][value="Routine"]');
+  await page.click("#septic-consent");
+  await page.click('form.callback-form button[type="submit"]');
+  await page.waitForFunction(() => (window.__gcEvents || []).some((item) => String(item.path || "").startsWith("form/submit/")), { timeout: 5000 }).catch(() => {});
+  const formEvents = await page.evaluate(() => window.__gcEvents || []);
+  const formPaths = formEvents.map((item) => item && item.path);
+  if (!formPaths.includes("form/submit/callback-septic/septic")) {
+    failures.push(`septic form submit event missing: ${formPaths.join(", ")}`);
+  }
+  const formBlob = JSON.stringify(formEvents);
+  if (/Test User|2565550100|Florence/.test(formBlob)) {
+    failures.push("form submit events must not include visitor-entered PII");
+  }
+
+  await page.evaluate(() => {
+    delete window.goatcounter;
+    const mail = document.querySelector('a[href^="mailto:"]');
+    mail && mail.addEventListener("click", (event) => event.preventDefault());
+    mail && mail.click();
+  });
   await page.close();
 }
 
