@@ -140,8 +140,11 @@ for (const vp of VIEWPORTS) {
         return !(host && host.textContent.includes(expected.disclaimer));
       });
       const footerCredit = document.querySelector(".footer-credit");
+      const pageSource = document.documentElement.outerHTML.toLowerCase();
+      const blockedBrand = ["project", "crewai"].join("");
+      const blockedBrandSpaced = ["project", "crew"].join(" ");
       const contrastSamples = [];
-      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), footerCredit, footerCredit && footerCredit.querySelector("a")].filter(Boolean);
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps")].filter(Boolean);
       for (const el of nodes) {
         const style = getComputedStyle(el);
         let bgEl = el;
@@ -179,7 +182,9 @@ for (const vp of VIEWPORTS) {
         consentVersion: document.querySelector('input[name="consent_version"]')?.value || "",
         contrastSamples,
         title: document.title,
-        footerCredit: footerCredit ? footerCredit.innerHTML.trim() : "",
+        footerCreditPresent: Boolean(footerCredit),
+        blockedBrandHits: pageSource.split(blockedBrand).length - 1,
+        blockedBrandSpacedHits: pageSource.split(blockedBrandSpaced).length - 1,
       };
     }, { disclaimer: PHONE_DISCLAIMER });
 
@@ -192,8 +197,11 @@ for (const vp of VIEWPORTS) {
     if (metrics.termsLink === false) failures.push(`${vp.name} ${route} consent missing Terms of Use link`);
     if (!metrics.goat) failures.push(`${vp.name} ${route} GoatCounter script missing`);
     if (!metrics.analytics) failures.push(`${vp.name} ${route} GoatCounter event script missing`);
-    if (metrics.footerCredit !== 'Managed by ProjectCrewAI · <a href="https://projectcrewai.io" rel="noopener noreferrer">projectcrewai.io</a>') {
-      failures.push(`${vp.name} ${route} footer credit missing or altered`);
+    if (metrics.footerCreditPresent) {
+      failures.push(`${vp.name} ${route} footer-credit element is still present`);
+    }
+    if (metrics.blockedBrandHits !== 0 || metrics.blockedBrandSpacedHits !== 0) {
+      failures.push(`${vp.name} ${route} blocked brand mention count must be 0`);
     }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
