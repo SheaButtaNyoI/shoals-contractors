@@ -9,6 +9,7 @@
     copyrightYear: "2026",
     effectiveDate: "December 22, 2026",
     contactEmail: "info@shoalscontractors.com",
+    facebookUrl: "https://www.facebook.com/profile.php?id=61598329942633",
     businessEntityName: "Shoals Contractors",
     mailingAddress: "",
     mainPhone: "",

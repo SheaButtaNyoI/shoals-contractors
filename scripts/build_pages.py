@@ -46,6 +46,10 @@ GOATCOUNTER_SCRIPT = (
 )
 CONSENT_VERSION = "2026-12-22-v2"
 CONTACT_EMAIL = "info@shoalscontractors.com"
+FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61598329942633"
+FACEBOOK_LINK = (
+    f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
+)
 EFFECTIVE_DATE = "December 22, 2026"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
 MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
@@ -628,6 +632,7 @@ def schema_block(url: str, service_name: str, faqs: list[tuple[str, str]], crumb
                     "name": "Shoals Contractors",
                     "url": "https://shoalscontractors.com/",
                     "description": "Independent local referral service. Not a licensed contractor.",
+                    "sameAs": [FACEBOOK_URL],
                 },
                 "areaServed": json.loads(area_served()),
                 "description": "Shoals Contractors connects homeowners with independent local contractors and does not perform contracting work directly.",
@@ -706,6 +711,7 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
         <div class="footer-contact">
           <p>Phone: <span data-config="main-phone">Local (256) call line activating soon — request a free callback below</span></p>
           <p>Email: <span data-config="email-link">{MAILTO_LINK}</span></p>
+          <p class="footer-social">{FACEBOOK_LINK}</p>
           <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
         </div>
       </div>

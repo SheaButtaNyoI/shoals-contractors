@@ -56,6 +56,7 @@ Each live `(256)` button or number is shown with this disclaimer:
 | Key | Purpose |
 |---|---|
 | `contactEmail` | Public contact email |
+| `facebookUrl` | Official Facebook Page URL |
 | `businessEntityName` | Legal entity operating Shoals Contractors |
 | `mailingAddress` | Business mailing address, P.O. box only — never a home address |
 | `copyrightYear` | Footer year |
