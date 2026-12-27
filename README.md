@@ -93,13 +93,13 @@ Funnel events use `snake_case` names and never include names, phone numbers, ema
 
 - `attribution_landing` — once per session, with non-PII UTM, referrer host, and device type
 - `scroll_depth` — `25`, `50`, `75`, `90` once per threshold per page
-- `trade_card_click` — trade cards and trade nav links
-- `phone_call_click` — `tel:` taps
-- `facebook_page_click` / `outbound_link_click` — external links, including the Shoals Contractors Facebook Page
-- `sticky_cta_click` — mobile sticky-bar CTA
-- `faq_toggle` — FAQ `<details>` opened
-- `form_start` / `form_field_interact` — first form engagement and non-PII field names only
-- `form_submit_attempt` / `form_submit_success` / `form_submit_error` — callback form lifecycle; GA4 also receives `generate_lead` on success when GA4 is active
+- `trade_card_click` — trade cards and trade nav links (`trade`, `placement`)
+- `phone_call_click` — `tel:` taps (`trade`, `placement`)
+- `facebook_page_click` / `outbound_link_click` — external links, including the Shoals Contractors Facebook Page (`host`, `placement`)
+- `sticky_cta_click` — mobile sticky-bar CTA (`placement`)
+- `faq_toggle` — FAQ `<details>` opened (`placement`)
+- `form_start` / `form_field_interact` — first form engagement and non-PII field names only (`placement`)
+- `form_submit_attempt` / `form_submit_success` / `form_submit_error` — callback form lifecycle (`placement`); GA4 also receives `generate_lead` on success when GA4 is active
 
 Existing GoatCounter path events remain in place:
 

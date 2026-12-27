@@ -283,6 +283,21 @@ for (const vp of VIEWPORTS) {
     if (route === "/septic/" && metrics.h1 !== SEPTIC_H1) {
       failures.push(`${vp.name} septic H1 mismatch: ${metrics.h1}`);
     }
+    if (route === "/privacy/") {
+      const privacyMeta = await page.evaluate(() => ({
+        text: document.body.innerText,
+        html: document.documentElement.outerHTML,
+      }));
+      if (!privacyMeta.text.includes("December 27, 2026") || !/Last updated/i.test(privacyMeta.text)) {
+        failures.push(`${vp.name} privacy page missing Last updated December 27, 2026`);
+      }
+      if (!privacyMeta.html.includes("privacy.microsoft.com/privacystatement")) {
+        failures.push(`${vp.name} privacy page missing Microsoft Privacy Statement link`);
+      }
+      if (!privacyMeta.html.includes("policies.google.com/technologies/partner-sites")) {
+        failures.push(`${vp.name} privacy page missing Google Privacy & Terms link`);
+      }
+    }
     if (route === "/" && metrics.title.length > 60) {
       failures.push(`${vp.name} home title longer than 60 characters`);
     }
@@ -395,6 +410,21 @@ for (const vp of VIEWPORTS) {
   if (!paths.some((path) => /^click\/cta\/home\/request-callback\//.test(path || ""))) {
     failures.push(`home CTA event missing: ${paths.join(", ")}`);
   }
+  const phoneFunnel = homeEvents.find((item) => item && item.path === "phone_call_click");
+  const tradeFunnel = homeEvents.find((item) => item && item.path === "trade_card_click");
+  const stickyFunnel = homeEvents.find((item) => item && item.path === "sticky_cta_click");
+  if (!phoneFunnel || !/placement=\S+/.test(phoneFunnel.title || "")) {
+    failures.push(`home phone_call_click missing placement: ${phoneFunnel && phoneFunnel.title}`);
+  }
+  if (!tradeFunnel || !/placement=\S+/.test(tradeFunnel.title || "")) {
+    failures.push(`home trade_card_click missing placement: ${tradeFunnel && tradeFunnel.title}`);
+  }
+  if (!stickyFunnel || !/placement=\S+/.test(stickyFunnel.title || "")) {
+    failures.push(`home sticky_cta_click missing placement: ${stickyFunnel && stickyFunnel.title}`);
+  }
+  if ([phoneFunnel, tradeFunnel, stickyFunnel].some((item) => item && /\blocation=/.test(item.title || ""))) {
+    failures.push("home funnel events must use placement rather than location");
+  }
   if (homeEvents.some((item) => !item || item.event !== true || !item.path || !item.title)) {
     failures.push("home GoatCounter payloads must include path, title, and event:true");
   }
@@ -449,6 +479,38 @@ for (const vp of VIEWPORTS) {
   }
   if (!formPaths.includes("form_submit_attempt") || !formPaths.includes("form_submit_success")) {
     failures.push(`septic funnel submit events missing: ${formPaths.join(", ")}`);
+  }
+  for (const item of formEvents.filter((event) => String(event && event.path || "").includes("form_submit_"))) {
+    if (!/placement=\S+/.test(String(item.title || ""))) {
+      failures.push(`form funnel event missing placement: ${item && item.title}`);
+    }
+    if (/\blocation=/.test(String(item.title || ""))) {
+      failures.push(`form funnel event still sent location: ${item && item.title}`);
+    }
+  }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    window.shoalsAnalytics.dispatch("phone_call_click", {
+      trade: "septic",
+      placement: "hero-phone",
+      location: "Florence",
+      name: "Test User",
+      phone: "2565550100",
+    });
+  });
+  const sanitized = await page.evaluate(() => window.__gcEvents || []);
+  const sanitizedBlob = JSON.stringify(sanitized);
+  if (!sanitized.some((item) => item && item.path === "phone_call_click" && /placement=hero-phone/.test(item.title || ""))) {
+    failures.push(`sanitized phone_call_click missing placement: ${sanitizedBlob}`);
+  }
+  if (/location=|Florence|Test User|2565550100/.test(sanitizedBlob)) {
+    failures.push("analytics dispatch must strip location and other PII fields");
   }
 
   await page.evaluate(() => {

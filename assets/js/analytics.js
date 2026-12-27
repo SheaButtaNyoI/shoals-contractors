@@ -376,7 +376,7 @@
     count(path, "Phone click: " + page + " / " + place + (service ? " / " + service : ""));
     dispatch("phone_call_click", {
       trade: service || page,
-      location: place
+      placement: place
     }, { metaEvent: "Contact" });
   }
 
@@ -399,7 +399,7 @@
       "click/service/" + service,
       "Service click: " + service + " from " + page + " / " + place
     );
-    dispatch("trade_card_click", { trade: service, location: place });
+    dispatch("trade_card_click", { trade: service, placement: place });
   }
 
   function trackNav(target, place) {
@@ -450,21 +450,21 @@
     stampForms();
     dispatch("form_submit_attempt", {
       trade: formTrade(form),
-      location: pageKey()
+      placement: pageKey()
     });
   }
 
   function trackFormSuccess(form) {
     dispatch("form_submit_success", {
       trade: formTrade(form),
-      location: pageKey()
+      placement: pageKey()
     }, { ga4Lead: true, metaEvent: "Lead" });
   }
 
   function trackFormError(form, detail) {
     var payload = {
       trade: formTrade(form),
-      location: pageKey()
+      placement: pageKey()
     };
     if (detail && detail.status) payload.http_status = String(detail.status);
     if (detail && detail.validation_errors != null) payload.validation_errors = String(detail.validation_errors);
@@ -499,7 +499,7 @@
       if (link.closest && link.closest("[data-sticky-cta], .sticky-bar")) {
         dispatch("sticky_cta_click", {
           trade: (document.body && document.body.getAttribute("data-trade")) || pageKey(),
-          location: "sticky"
+          placement: "sticky"
         });
       }
 
@@ -524,9 +524,9 @@
         trackOutbound(outbound.host);
         var outboundPlace = placementFor(link);
         if (isFacebookHost(outbound.host)) {
-          dispatch("facebook_page_click", { host: outbound.host, location: outboundPlace });
+          dispatch("facebook_page_click", { host: outbound.host, placement: outboundPlace });
         }
-        dispatch("outbound_link_click", { host: outbound.host, location: outboundPlace });
+        dispatch("outbound_link_click", { host: outbound.host, placement: outboundPlace });
         return;
       }
 
@@ -554,7 +554,7 @@
       }
       if (service) {
         trackNav(service, place);
-        dispatch("trade_card_click", { trade: service, location: place });
+        dispatch("trade_card_click", { trade: service, placement: place });
         return;
       }
 
@@ -586,7 +586,7 @@
     [25, 50, 75, 90].forEach(function (mark) {
       if (pct >= mark && !scrollSeen[mark]) {
         scrollSeen[mark] = true;
-        dispatch("scroll_depth", { percent: String(mark), location: pageKey() });
+        dispatch("scroll_depth", { percent: String(mark), placement: pageKey() });
       }
     });
   }
@@ -595,7 +595,7 @@
     var details = event.target;
     if (!details || details.tagName !== "DETAILS" || !details.open) return;
     if (!details.closest || !details.closest(".faq, #faq")) return;
-    dispatch("faq_toggle", { location: pageKey() });
+    dispatch("faq_toggle", { placement: pageKey() });
   }
 
   function formKey(form) {
@@ -609,7 +609,7 @@
     var key = formKey(form);
     if (!formStarted[key]) {
       formStarted[key] = true;
-      dispatch("form_start", { trade: formTrade(form), location: pageKey() });
+      dispatch("form_start", { trade: formTrade(form), placement: pageKey() });
     }
     var fieldName = field.getAttribute("name") || "";
     if (!fieldName || fieldName === "_gotcha" || field.type === "hidden") return;
@@ -619,7 +619,7 @@
     dispatch("form_field_interact", {
       field: fieldName,
       trade: formTrade(form),
-      location: pageKey()
+      placement: pageKey()
     });
   }
 

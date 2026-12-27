@@ -66,8 +66,13 @@ PRIVACY_CLAUSES = [
     "session storage",
     "Google Analytics 4",
     "Microsoft Clarity",
-    "advertising conversion pixels",
-    "masked from session replays",
+    "advertising conversion pixel",
+    "masked from replays",
+    "privacy.microsoft.com/privacystatement",
+    "policies.google.com/technologies/partner-sites",
+    "Google LLC",
+    "Microsoft Corporation",
+    "Meta Platforms, Inc.",
     "Google Analytics opt-out",
     "Do Not Track",
     "Global Privacy Control",
@@ -182,6 +187,7 @@ REQUIRED_JSONLD = {"WebSite", "Service", "FAQPage", "BreadcrumbList"}
 CONFIG_KEYS = [
     "copyrightYear",
     "effectiveDate",
+    "privacyUpdatedDate",
     "contactEmail",
     "facebookUrl",
     "businessEntityName",
@@ -389,6 +395,10 @@ def main() -> int:
         fail(errors, "site-config.json effectiveDate must be December 22, 2026")
     if "December 22, 2026" not in config_js:
         fail(errors, "config.js missing effective date")
+    if config.get("privacyUpdatedDate") != "December 27, 2026":
+        fail(errors, "site-config.json privacyUpdatedDate must be December 27, 2026")
+    if "December 27, 2026" not in config_js or "December 27, 2026" not in assets_config_js:
+        fail(errors, "config files must include privacyUpdatedDate December 27, 2026")
     if (config.get("general") or {}).get("formEndpoint") != "https://formspree.io/f/mpprodnv":
         fail(errors, "general formEndpoint must be the live Formspree URL")
     if "https://formspree.io/f/mpprodnv" not in config_js:
@@ -432,6 +442,12 @@ def main() -> int:
         fail(errors, "analytics.js must persist attribution in sessionStorage")
     if "requestIdleCallback" not in analytics_js:
         fail(errors, "analytics.js must load optional providers after idle/load")
+    if "location: true" not in analytics_js:
+        fail(errors, "analytics.js must keep location in the PII field blocklist")
+    if "placement:" not in analytics_js:
+        fail(errors, "analytics.js funnel events must send a placement parameter")
+    if re.search(r'dispatch\([^)]*location:', analytics_js):
+        fail(errors, "analytics.js must not send location as a funnel event parameter")
     if "shoalsAnalytics.trackForm" not in site_js:
         fail(errors, "site.js must report valid form submissions to analytics.js")
     if "trackFormSuccess" not in site_js or "trackFormError" not in site_js:
@@ -687,10 +703,16 @@ def main() -> int:
         if not h1_match or h1_match.group(1) != REFERRAL_SUBLINE:
             fail(errors, f"{page.relative_to(ROOT)} missing referral subline directly under the H1")
 
-    for legal in (ROOT / "privacy" / "index.html", ROOT / "terms" / "index.html"):
-        legal_html = legal.read_text(encoding="utf-8")
-        if "December 22, 2026" not in legal_html:
-            fail(errors, f"{legal.relative_to(ROOT)} missing effective date December 22, 2026")
+    privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
+    terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
+    if "December 27, 2026" not in privacy_html or "Last updated" not in privacy_html:
+        fail(errors, "privacy/index.html must show Last updated December 27, 2026")
+    if "December 22, 2026" not in terms_html:
+        fail(errors, "terms/index.html missing effective date December 22, 2026")
+    for legal, legal_html in (
+        (ROOT / "privacy" / "index.html", privacy_html),
+        (ROOT / "terms" / "index.html", terms_html),
+    ):
         if "Business mailing address" in legal_html or "P.O." in legal_html:
             fail(errors, f"{legal.relative_to(ROOT)} should omit mailing address until one exists")
 
@@ -709,6 +731,10 @@ def main() -> int:
         fail(errors, "privacy policy must not contain Draft labels")
     if "info@shoalscontractors.com" not in privacy:
         fail(errors, "privacy policy must keep info@shoalscontractors.com")
+    if "privacy.microsoft.com/privacystatement" not in privacy:
+        fail(errors, "privacy policy must link the Microsoft Privacy Statement")
+    if "policies.google.com/technologies/partner-sites" not in privacy:
+        fail(errors, "privacy policy must link Google Privacy & Terms")
     terms = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
     if "Alabama law" not in terms:
         fail(errors, "terms must state Alabama governing law")

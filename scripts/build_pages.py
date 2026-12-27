@@ -47,6 +47,7 @@ FACEBOOK_LINK = (
     f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
 )
 EFFECTIVE_DATE = "December 22, 2026"
+PRIVACY_UPDATED_DATE = "December 27, 2026"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
 MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
@@ -114,13 +115,21 @@ ANALYTICS_COLLECT_COPY = (
     "information are masked from session replays. Analytics events do not include names, phone "
     "numbers, email addresses, street addresses, or message text from the forms."
 )
-ANALYTICS_SHARE_COPY = (
+MICROSOFT_PRIVACY_URL = "https://privacy.microsoft.com/privacystatement"
+GOOGLE_PRIVACY_URL = "https://policies.google.com/technologies/partner-sites"
+ANALYTICS_SHARE_HTML = (
     "GoatCounter provides privacy-friendly, cookieless website analytics, including counts of "
-    "page visits and of button, link, and form-submit events. Form field contents are not sent "
-    "to GoatCounter. Optional tools such as Google Analytics 4, Microsoft Clarity, or advertising "
-    "conversion pixels load only when Shoals Contractors enables them. Those tools may receive "
-    "aggregate visit and event data, and session-replay tools mask form fields that contain "
-    "personal contact information."
+    "page visits and button, link, and form-submit events (form field contents are not sent to "
+    "GoatCounter). If enabled by Shoals Contractors, optional third-party tools — including "
+    "Google Analytics 4 (Google LLC), Microsoft Clarity (Microsoft Corporation), or a dedicated "
+    "Meta advertising conversion pixel (Meta Platforms, Inc.) — may receive visit, device, and "
+    "interaction event data using cookies or similar identifiers. If Microsoft Clarity is enabled, "
+    "it captures behavioral metrics, heatmaps, and session replays to help us improve the site; "
+    "form fields containing personal contact information are masked from replays. See the "
+    f'<a href="{MICROSOFT_PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Microsoft Privacy Statement</a> '
+    "and "
+    f'<a href="{GOOGLE_PRIVACY_URL}" target="_blank" rel="noopener noreferrer">Google Privacy &amp; Terms</a> '
+    "for how those providers handle data."
 )
 PRIVACY_CHOICES_COPY = (
     "You can ask us to tell you what information we have about you, correct it, or delete it, "
@@ -1290,7 +1299,7 @@ def build_privacy() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Privacy Policy</h1>
-      <p><em>Effective date: <span data-config="effective">{EFFECTIVE_DATE}</span></em></p>
+      <p><em>Last updated: <span data-config="privacy-updated">{PRIVACY_UPDATED_DATE}</span></em></p>
       <p>Shoals Contractors ("we," "us") is an independent local referral service operated by <span data-config="entity">Shoals Contractors</span>. This policy explains what information we collect when you call or use our website, how we use it, and who we share it with.</p>
       <h2>Information we collect</h2>
       <ul class="list-plain">
@@ -1314,7 +1323,7 @@ def build_privacy() -> None:
         <li><strong>Formspree, Inc.</strong> processes quote form submissions.</li>
         <li><strong>Twilio Inc.</strong> provides phone and call routing.</li>
         <li><strong>GitHub Pages / GitHub, Inc.</strong> hosts this website. GitHub Pages (GitHub, Inc.) receives standard hosting logs.</li>
-        <li><strong>GoatCounter and optional analytics:</strong> {esc(ANALYTICS_SHARE_COPY)}</li>
+        <li><strong>GoatCounter and optional analytics:</strong> {ANALYTICS_SHARE_HTML}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
         <li><strong>When required by law,</strong> or to protect our rights or the safety of others.</li>
       </ul>
@@ -1330,7 +1339,7 @@ def build_privacy() -> None:
       <h2>Children</h2>
       <p>This site is meant for adults looking for home services. We don't knowingly collect information from children under 13.</p>
       <h2>Changes</h2>
-      <p>If we change this policy, we'll update the effective date above.</p>
+      <p>If we change this policy, we'll update the last updated date above.</p>
       <h2>Contact</h2>
       <p><span data-config="entity">Shoals Contractors</span><br>
       Lauderdale &amp; Colbert counties, Alabama<br>
