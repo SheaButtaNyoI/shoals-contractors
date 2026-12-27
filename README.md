@@ -84,6 +84,19 @@ Every HTML page loads the Shoals Contractors GoatCounter script:
 <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 ```
 
+Custom click and conversion events are recorded by the shared `assets/js/analytics.js` script, which every page loads after `site.js`. Events use `window.goatcounter.count({ path, title, event: true })` and never include form field values. Dashboard: [shoalscontractors.goatcounter.com](https://shoalscontractors.goatcounter.com/).
+
+Event paths:
+
+- `click/phone/<page>/<placement>/<service>` — `tel:` taps, with placement such as `card`, `hero-phone`, `sticky`, or `footer`
+- `click/email/<page>/<placement>` — `mailto:` taps
+- `click/cta/<page>/<label>/<placement>` — quote / callback buttons such as `request-callback`
+- `form/submit/callback-<page>` — valid callback form submissions (`callback-home` may append the selected service)
+- `click/service/<slug>` — homepage and 404 service-card links
+- `click/nav/<placement>/<target>` — header, footer, and in-page navigation
+- `click/town/<town>` — town chips and town-section links
+- `click/outbound/<host>` — outbound links that leave this site
+
 ## GitHub Pages
 
 This repository includes `.nojekyll` so Pages serves the static files without Jekyll.

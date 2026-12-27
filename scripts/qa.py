@@ -277,6 +277,7 @@ def main() -> int:
         ROOT / ".nojekyll",
         ROOT / "assets" / "css" / "site.css",
         ROOT / "assets" / "js" / "site.js",
+        ROOT / "assets" / "js" / "analytics.js",
         OG_CARD,
     ]
     for path in required_files + HTML_PAGES:
@@ -349,6 +350,15 @@ def main() -> int:
         fail(errors, "site.js must stamp page_url from window.location.href")
     if "toISOString" not in site_js:
         fail(errors, "site.js must stamp submitted_at as an ISO timestamp")
+    analytics_js = (ROOT / "assets" / "js" / "analytics.js").read_text(encoding="utf-8")
+    if "window.goatcounter.count" not in analytics_js and "gc.count" not in analytics_js:
+        fail(errors, "analytics.js must send GoatCounter events through goatcounter.count")
+    if "event: true" not in analytics_js:
+        fail(errors, "analytics.js must mark GoatCounter hits as events")
+    if "click/phone/" not in analytics_js or "form/submit/" not in analytics_js:
+        fail(errors, "analytics.js must record phone clicks and form submissions")
+    if "shoalsAnalytics.trackForm" not in site_js:
+        fail(errors, "site.js must report valid form submissions to analytics.js")
 
     services = config.get("services", {})
     expected = set(EXPECTED_PHONES)
@@ -427,6 +437,8 @@ def main() -> int:
         html = page.read_text(encoding="utf-8")
         if GOATCOUNTER not in html:
             fail(errors, f"GoatCounter script missing on {page.relative_to(ROOT)}")
+        if "assets/js/analytics.js" not in html:
+            fail(errors, f"GoatCounter event script missing on {page.relative_to(ROOT)}")
         if '<main id="main"' not in html or 'tabindex="-1"' not in html[html.find("<main") : html.find("<main") + 80]:
             fail(errors, f"{page.relative_to(ROOT)} main landmark must be keyboard-focusable")
         if page.name != "404.html":
@@ -447,6 +459,8 @@ def main() -> int:
                 fail(errors, "404.html base script must appear before any stylesheet or link")
             if "assets/css/site.css" not in html or "assets/js/site.js" not in html:
                 fail(errors, "404.html must load site CSS and JS")
+            if "assets/js/analytics.js" not in html:
+                fail(errors, "404.html must load analytics.js")
         if DISCLOSURE_CORE not in html:
             fail(errors, f"above-the-fold disclosure missing on {page.relative_to(ROOT)}")
         if 'class="disclosure"' not in html:

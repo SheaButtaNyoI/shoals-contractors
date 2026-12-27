@@ -82,6 +82,7 @@ NOT_FOUND_BOOT_SCRIPT = """  <script>
       var prefix = location.pathname.startsWith('/shoals-contractors/') ? '/shoals-contractors/' : '/';
       document.write('<script src="' + prefix + 'config.js"><\\/script>');
       document.write('<script src="' + prefix + 'assets/js/site.js"><\\/script>');
+      document.write('<script src="' + prefix + 'assets/js/analytics.js"><\\/script>');
     })();
   </script>"""
 RETENTION_COPY = (
@@ -727,7 +728,7 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
   <div class="sticky-bar" data-sticky-cta>
     <a class="btn btn-primary" href="{callback_href}">Request a call back</a>
   </div>
-{NOT_FOUND_BOOT_SCRIPT if not boot_scripts else f'  <script src="{p}config.js"></script>\n  <script src="{p}assets/js/site.js"></script>'}"""
+{NOT_FOUND_BOOT_SCRIPT if not boot_scripts else f'  <script src="{p}config.js"></script>\n  <script src="{p}assets/js/site.js"></script>\n  <script src="{p}assets/js/analytics.js"></script>'}"""
 
 
 def town_badges(depth: int) -> str:
@@ -1236,7 +1237,7 @@ def build_privacy() -> None:
       <ul class="list-plain">
         <li><strong>Information you give us on a form:</strong> your name, phone number, town or ZIP, the service you need, whether it's urgent, anything you choose to write in the details box, and consent records such as the consent version, page URL, and submission time.</li>
         <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Calls are not recorded.</span></li>
-        <li><strong>Website information:</strong> basic technical information such as browser type, pages visited, and the page or search that brought you here, collected through GoatCounter, a privacy-friendly, cookieless website analytics service, and through GitHub Pages hosting logs.</li>
+        <li><strong>Website information:</strong> basic technical information such as browser type, pages visited, the page or search that brought you here, and which buttons or links were used (for example phone, email, quote buttons, and form submissions), collected through GoatCounter, a privacy-friendly, cookieless website analytics service, and through GitHub Pages hosting logs. Those click and form-submit counts do not include names, phone numbers, email addresses, or message text from the forms.</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
       </ul>
       <p>Please don't send sensitive information, such as payment details or Social Security numbers, through our forms. We don't ask for payment.</p>
@@ -1254,7 +1255,7 @@ def build_privacy() -> None:
         <li><strong>Formspree, Inc.</strong> processes quote form submissions.</li>
         <li><strong>Twilio Inc.</strong> provides phone and call routing.</li>
         <li><strong>GitHub Pages / GitHub, Inc.</strong> hosts this website. GitHub Pages (GitHub, Inc.) receives standard hosting logs.</li>
-        <li><strong>GoatCounter</strong> provides privacy-friendly, cookieless website analytics.</li>
+        <li><strong>GoatCounter</strong> provides privacy-friendly, cookieless website analytics, including counts of page visits and of button, link, and form-submit events. Form field contents are not sent to GoatCounter.</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
         <li><strong>When required by law,</strong> or to protect our rights or the safety of others.</li>
       </ul>

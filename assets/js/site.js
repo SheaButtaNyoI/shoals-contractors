@@ -325,6 +325,12 @@
           return;
         }
 
+        try {
+          if (window.shoalsAnalytics && typeof window.shoalsAnalytics.trackForm === "function") {
+            window.shoalsAnalytics.trackForm(form);
+          }
+        } catch (err) {}
+
         setStatus(form, "ok", "Sending your request…");
         fetch(endpoint, {
           method: "POST",
