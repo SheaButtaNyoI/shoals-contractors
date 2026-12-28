@@ -445,6 +445,10 @@ def main() -> int:
         fail(errors, "CSS must keep a mobile sticky-bar clearance rule for general pages")
     if "@media (max-width: 768px)" not in css:
         fail(errors, "CSS must show the sticky conversion bar at max-width 768px")
+    if "body:has(.hero-cta-row) .sticky-bar:not(.is-visible)" not in css:
+        fail(errors, "CSS must hide the mobile sticky bar while the hero CTA block is in view")
+    if "translateY(100%)" not in css:
+        fail(errors, "CSS must slide the deferred sticky bar off-screen")
     if "env(safe-area-inset-bottom)" not in css:
         fail(errors, "CSS sticky bar must pad for the iPhone safe area")
 
@@ -792,8 +796,10 @@ def main() -> int:
                 fail(errors, f"{rel} nav missing trade link {trade_href}")
         if "How It Works" not in html or "For Contractors" not in html or ">FAQ<" not in html:
             fail(errors, f"{rel} missing How It Works, FAQ, or For Contractors nav labels")
-        if "Request a Call Back" not in html:
-            fail(errors, f"{rel} missing header Request a Call Back button")
+        if "Request Callback" not in html:
+            fail(errors, f"{rel} missing header Request Callback button")
+        if "Request a Call Back" in html:
+            fail(errors, f"{rel} still uses the wrapping Request a Call Back label")
         if 'href="faq/"' in html or 'href="for-contractors/"' in html:
             if page.parent != ROOT:
                 fail(errors, f"{rel} must use relative parent paths for FAQ and For Contractors")
@@ -1063,6 +1069,10 @@ def main() -> int:
         fail(errors, "site.js must close the mobile menu on Escape")
     if "nav-dropdown-toggle" not in site_js or "trades-menu" not in site_js:
         fail(errors, "site.js must wire the Trades dropdown")
+    if "bindStickyBarVisibility" not in site_js or "IntersectionObserver" not in site_js:
+        fail(errors, "site.js must reveal the mobile sticky bar with IntersectionObserver")
+    if "hero-cta-row" not in site_js:
+        fail(errors, "site.js must watch the hero CTA block before showing the sticky bar")
     if "faq" not in analytics_js or "for-contractors" not in analytics_js:
         fail(errors, "analytics.js must recognize FAQ and For Contractors pages")
     if "at least 10 digits" not in site_js:

@@ -788,7 +788,7 @@ def callback_nav_href(depth: int, current: str) -> str:
     return "../#callback"
 
 
-def hero_cta_row(call_tel: str, call_display: str, callback_href: str, callback_label: str = "Request a Call Back") -> str:
+def hero_cta_row(call_tel: str, call_display: str, callback_href: str, callback_label: str = "Request Callback") -> str:
     return f"""        <div class="hero-cta-row">
           <a class="btn btn-primary" href="tel:{call_tel}">Call {esc(call_display)}</a>
           <a class="btn btn-secondary" href="{callback_href}">{esc(callback_label)}</a>
@@ -803,7 +803,10 @@ def sticky_bar(callback_href: str, tel: str, display: str) -> str:
       <a class="btn btn-secondary" href="{callback_href}">Request Callback</a>
     </div>
     <p class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</p>
-  </div>"""
+  </div>
+  <noscript>
+    <style>@media (max-width:768px){{.sticky-bar{{opacity:1!important;pointer-events:auto!important;transform:none!important}}}}</style>
+  </noscript>"""
 
 
 def nav(depth: int, current: str) -> str:
@@ -824,7 +827,7 @@ def nav(depth: int, current: str) -> str:
           <li><a href="{how_href(depth, current)}">How It Works</a></li>
           <li><a href="{p}faq/"{faq_cur}>FAQ</a></li>
           <li><a href="{p}for-contractors/"{contractors_cur}>For Contractors</a></li>
-          <li class="nav-cta-item"><a class="btn btn-primary nav-cta" href="{callback_nav_href(depth, current)}">Request a Call Back</a></li>"""
+          <li class="nav-cta-item"><a class="btn btn-primary nav-cta" href="{callback_nav_href(depth, current)}">Request Callback</a></li>"""
 
 
 def header(depth: int, current: str, disclosure: str, logo_src: str | None = None) -> str:
@@ -1082,7 +1085,7 @@ def build_home() -> None:
     <section class="hero">
       <div class="wrap">
         <h1>{esc(HOME_H1)}</h1>
-        <p class="lede">Need a mobile home set, dock repair, septic, well pump, or wildlife removal? Calling or the form is free. Your request goes to an independent local contractor.</p>
+        <p class="lede">Need a mobile home set, dock, septic, well, or wildlife help? Calling or the form is free.</p>
         <p class="hero-trust">Free for homeowners · Independent local referral · Not a licensed contractor</p>
 {hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
       </div>

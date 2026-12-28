@@ -760,6 +760,9 @@ textarea {
   background: var(--ink);
   padding: 0.55rem 0.75rem calc(0.55rem + env(safe-area-inset-bottom));
   box-shadow: 0 -8px 24px rgba(21, 35, 46, 0.18);
+  transform: translateY(0);
+  opacity: 1;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .sticky-bar-actions {
@@ -1100,7 +1103,7 @@ th {
   }
 
   .hero {
-    padding: 1.35rem 0 7.4rem;
+    padding: 1.2rem 0 1.4rem;
   }
 
   h1 {
@@ -1191,6 +1194,12 @@ th {
     display: block;
   }
 
+  body:has(.hero-cta-row) .sticky-bar:not(.is-visible) {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(100%);
+  }
+
   body {
     padding-bottom: var(--sticky-bar-clearance);
   }
@@ -1227,7 +1236,7 @@ th {
   }
 
   .hero {
-    padding: 1rem 0 6.6rem;
+    padding: 0.9rem 0 1.15rem;
   }
 
   .hero-trust {

@@ -137,7 +137,7 @@
         var jump = document.createElement("a");
         jump.className = "btn btn-primary";
         jump.href = "#callback";
-        jump.textContent = "Request a call back";
+        jump.textContent = "Request Callback";
         el.appendChild(banner);
         if (!compact) el.appendChild(jump);
       }
@@ -541,6 +541,56 @@
     });
   }
 
+  function bindStickyBarVisibility() {
+    var bar = document.querySelector(".sticky-bar");
+    if (!bar) return;
+    var heroCta = document.querySelector(".hero-cta-row");
+    var formSection = document.getElementById("callback") || document.getElementById("request-callback");
+
+    function isMobileBar() {
+      return window.matchMedia("(max-width: 768px)").matches;
+    }
+
+    function setVisible(visible) {
+      bar.classList.toggle("is-visible", visible);
+      bar.setAttribute("aria-hidden", visible ? "false" : "true");
+    }
+
+    if (!heroCta) {
+      setVisible(true);
+      return;
+    }
+
+    if (typeof IntersectionObserver !== "function") {
+      setVisible(true);
+      return;
+    }
+
+    var heroVisible = true;
+    var formVisible = false;
+
+    function sync() {
+      if (!isMobileBar()) {
+        setVisible(false);
+        return;
+      }
+      setVisible(!heroVisible && !formVisible);
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.target === heroCta) heroVisible = entry.isIntersecting;
+        if (formSection && entry.target === formSection) formVisible = entry.isIntersecting;
+      });
+      sync();
+    }, { threshold: 0.01 });
+
+    observer.observe(heroCta);
+    if (formSection) observer.observe(formSection);
+    window.addEventListener("resize", sync);
+    sync();
+  }
+
   function bindNav() {
     var toggle = document.querySelector(".nav-toggle");
     var nav = document.querySelector(".site-nav");
@@ -603,6 +653,7 @@
     bindNav();
     bindOverviewVideo();
     bindCallbackJumps();
+    bindStickyBarVisibility();
     var start = window.SHOALS_CONFIG_READY || Promise.resolve(window.SHOALS_CONFIG || {});
     start.then(function (config) {
       fillTowns(config);

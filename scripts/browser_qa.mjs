@@ -473,17 +473,19 @@ for (const vp of VIEWPORTS) {
           heroCallHref: heroCall ? heroCall.getAttribute("href") : "",
           heroCallText: heroCall ? heroCall.textContent.trim() : "",
           heroCallbackHref: heroCallback ? heroCallback.getAttribute("href") : "",
+          heroCallbackText: heroCallback ? heroCallback.textContent.trim() : "",
           heroCallHeight: heroCallRect ? heroCallRect.height : 0,
           heroCallbackHeight: heroCallbackRect ? heroCallbackRect.height : 0,
           heroCallVisible: Boolean(heroCallRect && heroCallRect.bottom > 0 && heroCallRect.top < window.innerHeight && heroCallRect.height >= 47),
           heroCallbackVisible: Boolean(heroCallbackRect && heroCallbackRect.bottom > 0 && heroCallbackRect.top < window.innerHeight && heroCallbackRect.height >= 47),
           stickyDisplay: stickyStyle ? stickyStyle.display : "missing",
+          stickyOpacity: stickyStyle ? Number(stickyStyle.opacity) : 0,
           stickyCallHref: stickyCall ? stickyCall.getAttribute("href") : "",
           stickyCallText: stickyCall ? stickyCall.textContent.trim() : "",
           stickyCallbackText: stickyCallback ? stickyCallback.textContent.trim() : "",
           stickyCallHeight: stickyCallRect ? stickyCallRect.height : 0,
           stickyCallbackHeight: stickyCallbackRect ? stickyCallbackRect.height : 0,
-          stickyVisible: Boolean(stickyRect && stickyStyle && stickyStyle.display !== "none" && stickyRect.height > 40 && stickyRect.bottom <= window.innerHeight + 1),
+          stickyVisible: Boolean(stickyRect && stickyStyle && stickyStyle.display !== "none" && Number(stickyStyle.opacity) > 0.9 && stickyRect.height > 40 && stickyRect.top < window.innerHeight - 8),
           expectedTel: expected.tel,
           expectedDisplay: expected.display,
         };
@@ -500,24 +502,100 @@ for (const vp of VIEWPORTS) {
       if (!/#callback$/.test(conversion.heroCallbackHref)) {
         failures.push(`${vp.name} ${route} hero callback href mismatch: ${conversion.heroCallbackHref}`);
       }
+      if (conversion.heroCallbackText !== "Request Callback") {
+        failures.push(`${vp.name} ${route} hero callback text mismatch: ${conversion.heroCallbackText}`);
+      }
       if (vp.width <= 430 || vp.width === 1440) {
         if (!conversion.heroCallVisible) failures.push(`${vp.name} ${route} hero call CTA not above the fold`);
         if (!conversion.heroCallbackVisible) failures.push(`${vp.name} ${route} hero callback CTA not above the fold`);
       }
       if (vp.width <= 768) {
-        if (!conversion.stickyVisible) failures.push(`${vp.name} ${route} sticky bar not visible`);
-        if (conversion.stickyCallHref !== conversion.expectedTel) {
-          failures.push(`${vp.name} ${route} sticky call href ${conversion.stickyCallHref} != ${conversion.expectedTel}`);
+        if (conversion.stickyVisible) failures.push(`${vp.name} ${route} sticky bar should stay hidden while hero CTAs are visible`);
+        await page.evaluate(() => {
+          const hero = document.querySelector(".hero-cta-row");
+          if (!hero) return;
+          const top = hero.getBoundingClientRect().bottom + window.scrollY + 32;
+          window.scrollTo(0, top);
+        });
+        await page.waitForFunction(() => {
+          const sticky = document.querySelector(".sticky-bar");
+          if (!sticky) return false;
+          const style = getComputedStyle(sticky);
+          const rect = sticky.getBoundingClientRect();
+          const form = document.getElementById("callback");
+          const formRect = form ? form.getBoundingClientRect() : null;
+          const formInView = Boolean(formRect && formRect.bottom > 0 && formRect.top < window.innerHeight);
+          const hidden = Number(style.opacity) < 0.05;
+          const shown = Number(style.opacity) > 0.95 && rect.top < window.innerHeight - 8;
+          return formInView ? hidden : shown;
+        }, { timeout: 4000 }).catch(() => {});
+        const afterHero = await page.evaluate(() => {
+          const sticky = document.querySelector(".sticky-bar");
+          const style = sticky ? getComputedStyle(sticky) : null;
+          const rect = sticky ? sticky.getBoundingClientRect() : null;
+          const form = document.getElementById("callback");
+          const formRect = form ? form.getBoundingClientRect() : null;
+          const formInView = Boolean(formRect && formRect.bottom > 0 && formRect.top < window.innerHeight);
+          return {
+            visible: Boolean(rect && style && style.display !== "none" && Number(style.opacity) > 0.9 && rect.top < window.innerHeight - 8),
+            formInView,
+            callText: sticky && sticky.querySelector('a[href^="tel:"]') ? sticky.querySelector('a[href^="tel:"]').textContent.trim() : "",
+            callbackText: sticky && sticky.querySelector('a[href*="#callback"]') ? sticky.querySelector('a[href*="#callback"]').textContent.trim() : "",
+            callHref: sticky && sticky.querySelector('a[href^="tel:"]') ? sticky.querySelector('a[href^="tel:"]').getAttribute("href") : "",
+            callHeight: sticky && sticky.querySelector('a[href^="tel:"]') ? sticky.querySelector('a[href^="tel:"]').getBoundingClientRect().height : 0,
+            callbackHeight: sticky && sticky.querySelector('a[href*="#callback"]') ? sticky.querySelector('a[href*="#callback"]').getBoundingClientRect().height : 0,
+          };
+        });
+        if (afterHero.formInView) {
+          if (afterHero.visible) failures.push(`${vp.name} ${route} sticky bar should hide while the callback form is in view`);
+          await page.evaluate(() => {
+            const form = document.getElementById("callback");
+            if (!form) return;
+            const top = form.getBoundingClientRect().bottom + window.scrollY + 32;
+            window.scrollTo(0, Math.min(top, document.body.scrollHeight));
+          });
+          await page.waitForFunction(() => {
+            const sticky = document.querySelector(".sticky-bar");
+            if (!sticky) return false;
+            const style = getComputedStyle(sticky);
+            const rect = sticky.getBoundingClientRect();
+            return Number(style.opacity) > 0.95 && rect.top < window.innerHeight - 8;
+          }, { timeout: 4000 }).catch(() => {});
+          const awayFromForm = await page.evaluate(() => {
+            const sticky = document.querySelector(".sticky-bar");
+            const style = sticky ? getComputedStyle(sticky) : null;
+            const rect = sticky ? sticky.getBoundingClientRect() : null;
+            const form = document.getElementById("callback");
+            const formRect = form ? form.getBoundingClientRect() : null;
+            const formInView = Boolean(formRect && formRect.bottom > 80 && formRect.top < window.innerHeight - 80);
+            const hero = document.querySelector(".hero-cta-row");
+            const heroRect = hero ? hero.getBoundingClientRect() : null;
+            const heroInView = Boolean(heroRect && heroRect.bottom > 0 && heroRect.top < window.innerHeight);
+            return {
+              formInView,
+              heroInView,
+              visible: Boolean(rect && style && style.display !== "none" && Number(style.opacity) > 0.9 && rect.top < window.innerHeight - 8),
+            };
+          });
+          if (!awayFromForm.formInView && !awayFromForm.heroInView && !awayFromForm.visible) {
+            failures.push(`${vp.name} ${route} sticky bar not visible after leaving hero and callback form`);
+          }
+        } else if (!afterHero.visible) {
+          failures.push(`${vp.name} ${route} sticky bar not visible after scrolling past hero`);
         }
-        if (!conversion.stickyCallText.includes("Call") || !conversion.stickyCallText.includes(conversion.expectedDisplay)) {
-          failures.push(`${vp.name} ${route} sticky call text mismatch: ${conversion.stickyCallText}`);
+        if (afterHero.callHref !== conversion.expectedTel) {
+          failures.push(`${vp.name} ${route} sticky call href ${afterHero.callHref} != ${conversion.expectedTel}`);
         }
-        if (conversion.stickyCallbackText !== "Request Callback") {
-          failures.push(`${vp.name} ${route} sticky callback text mismatch: ${conversion.stickyCallbackText}`);
+        if (!afterHero.callText.includes("Call") || !afterHero.callText.includes(conversion.expectedDisplay)) {
+          failures.push(`${vp.name} ${route} sticky call text mismatch: ${afterHero.callText}`);
         }
-        if (conversion.stickyCallHeight < 47 || conversion.stickyCallbackHeight < 47) {
+        if (afterHero.callbackText !== "Request Callback") {
+          failures.push(`${vp.name} ${route} sticky callback text mismatch: ${afterHero.callbackText}`);
+        }
+        if (afterHero.visible && (afterHero.callHeight < 47 || afterHero.callbackHeight < 47)) {
           failures.push(`${vp.name} ${route} sticky buttons under 48px`);
         }
+        await page.evaluate(() => window.scrollTo(0, 0));
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
         const footerClear = await page.evaluate(() => {
           const sticky = document.querySelector(".sticky-bar");
@@ -1142,7 +1220,7 @@ for (const vp of VIEWPORTS) {
       background: style ? style.backgroundColor : "",
     };
   });
-  if (desktopCta.text !== "Request a Call Back") failures.push(`desktop header CTA text mismatch: ${desktopCta.text}`);
+  if (desktopCta.text !== "Request Callback") failures.push(`desktop header CTA text mismatch: ${desktopCta.text}`);
   if (desktopCta.color !== "rgb(255, 255, 255)") failures.push(`desktop header CTA color ${desktopCta.color} is not #ffffff`);
   {
     const fg = parseRgb(desktopCta.color);
@@ -1216,7 +1294,7 @@ for (const vp of VIEWPORTS) {
   if (parseFloat(mobileNav.navPaddingTop) < 16) {
     failures.push(`mobile drawer top padding ${mobileNav.navPaddingTop} is under 16px`);
   }
-  if (mobileNav.ctaText !== "Request a Call Back") failures.push(`mobile drawer CTA text mismatch: ${mobileNav.ctaText}`);
+  if (mobileNav.ctaText !== "Request Callback") failures.push(`mobile drawer CTA text mismatch: ${mobileNav.ctaText}`);
   if (mobileNav.ctaColor !== "rgb(255, 255, 255)") failures.push(`mobile drawer CTA color ${mobileNav.ctaColor} is not #ffffff`);
   {
     const fg = parseRgb(mobileNav.ctaColor);
