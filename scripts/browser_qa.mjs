@@ -423,8 +423,8 @@ for (const vp of VIEWPORTS) {
         text: document.body.innerText,
         html: document.documentElement.outerHTML,
       }));
-      if (!privacyMeta.text.includes("December 27, 2026") || !/Last updated/i.test(privacyMeta.text)) {
-        failures.push(`${vp.name} privacy page missing Last updated December 27, 2026`);
+      if (!privacyMeta.text.includes("December 28, 2026") || !/Last updated/i.test(privacyMeta.text)) {
+        failures.push(`${vp.name} privacy page missing Last updated December 28, 2026`);
       }
       if (!privacyMeta.html.includes("privacy.microsoft.com/privacystatement")) {
         failures.push(`${vp.name} privacy page missing Microsoft Privacy Statement link`);

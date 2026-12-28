@@ -102,7 +102,7 @@ FACEBOOK_LINK = (
     f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
 )
 EFFECTIVE_DATE = "December 22, 2026"
-PRIVACY_UPDATED_DATE = "December 27, 2026"
+PRIVACY_UPDATED_DATE = "December 28, 2026"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
 MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
@@ -1387,7 +1387,7 @@ def build_privacy() -> None:
       <h2>Information we collect</h2>
       <ul class="list-plain">
         <li><strong>Information you give us on a form:</strong> your name, phone number, town or ZIP, the service you need, whether it's urgent, anything you choose to write in the details box, and consent records such as the consent version, page URL, and submission time.</li>
-        <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Calls are not recorded.</span></li>
+        <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Inbound calls to our automated receptionist/assistant may be recorded or transcribed to help handle the caller's referral request and route project details accurately.</span></li>
         <li><strong>Website information:</strong> {esc(ANALYTICS_COLLECT_COPY)}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
       </ul>
@@ -1414,7 +1414,7 @@ def build_privacy() -> None:
       <h2>Cookies, session storage, and optional analytics</h2>
       <p>GoatCounter is cookieless. We use browser session storage to remember first-touch campaign tags, the referring page, the landing page, and a session page-view count while you move between pages on this site. Optional tools such as Google Analytics 4, Microsoft Clarity, or advertising conversion pixels may use cookies or similar storage if we enable them. Form fields that contain personal contact information are masked from session replays.</p>
       <h2>Calls and recording</h2>
-      <p data-recording-copy>Calls are not recorded.</p>
+      <p data-recording-copy>Inbound calls to our automated receptionist/assistant may be recorded or transcribed to help handle the caller's referral request and route project details accurately.</p>
       <h2>How long we keep it</h2>
       <p>{esc(RETENTION_COPY)}</p>
       <h2>Your choices</h2>

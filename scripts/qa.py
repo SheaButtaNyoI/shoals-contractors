@@ -418,10 +418,10 @@ def main() -> int:
         fail(errors, "site-config.json effectiveDate must be December 22, 2026")
     if "December 22, 2026" not in config_js:
         fail(errors, "config.js missing effective date")
-    if config.get("privacyUpdatedDate") != "December 27, 2026":
-        fail(errors, "site-config.json privacyUpdatedDate must be December 27, 2026")
-    if "December 27, 2026" not in config_js or "December 27, 2026" not in assets_config_js:
-        fail(errors, "config files must include privacyUpdatedDate December 27, 2026")
+    if config.get("privacyUpdatedDate") != "December 28, 2026":
+        fail(errors, "site-config.json privacyUpdatedDate must be December 28, 2026")
+    if "December 28, 2026" not in config_js or "December 28, 2026" not in assets_config_js:
+        fail(errors, "config files must include privacyUpdatedDate December 28, 2026")
     if (config.get("general") or {}).get("formEndpoint") != "https://formspree.io/f/mpprodnv":
         fail(errors, "general formEndpoint must be the live Formspree URL")
     if "https://formspree.io/f/mpprodnv" not in config_js:
@@ -881,8 +881,8 @@ def main() -> int:
 
     privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
-    if "December 27, 2026" not in privacy_html or "Last updated" not in privacy_html:
-        fail(errors, "privacy/index.html must show Last updated December 27, 2026")
+    if "December 28, 2026" not in privacy_html or "Last updated" not in privacy_html:
+        fail(errors, "privacy/index.html must show Last updated December 28, 2026")
     if "December 22, 2026" not in terms_html:
         fail(errors, "terms/index.html missing effective date December 22, 2026")
     for legal, legal_html in (
