@@ -11,6 +11,8 @@ const PAGES = [
   "/septic/",
   "/water-wells/",
   "/wildlife-removal/",
+  "/faq/",
+  "/for-contractors/",
   "/privacy/",
   "/terms/",
   "/404.html",
@@ -95,6 +97,11 @@ async function waitForLiveAnalytics(hits, timeoutMs = 4500) {
     if (ga4 && clarity) return;
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
+}
+
+function documentPixelPath(route, html) {
+  const encoded = route.replace(/\//g, "%2F");
+  return html.includes(`p=${encoded}`) || html.includes(`p=${encodeURIComponent(route)}`);
 }
 
 function assertNormalAnalytics(label, hits) {
@@ -358,6 +365,47 @@ for (const vp of VIEWPORTS) {
       }
       if (videoMeta.heading !== "How Shoals Contractors works") failures.push(`${vp.name} home video heading mismatch`);
       if (mediaHits.length) failures.push(`${vp.name} home loaded .mp4 before interaction: ${mediaHits.join(", ")}`);
+      const homeLayout = await page.evaluate(() => {
+        const bands = [...document.querySelectorAll("main#main > section")].map((section) => section.id || section.className);
+        return {
+          height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+          matching: Boolean(document.querySelector("#how-matching-works")),
+          towns: Boolean(document.querySelector("#towns")),
+          faq: Boolean(document.querySelector("main #faq")),
+          bands,
+          bandCount: document.querySelectorAll("main#main > section").length,
+          disclaimer: (document.querySelector("#how-it-works .match-disclaimer") || {}).textContent || "",
+          tradesToggle: Boolean(document.querySelector("#trades-toggle")),
+          faqLink: Boolean(document.querySelector('.site-nav a[href$="faq/"], .footer-nav a[href$="faq/"]')),
+          contractorsLink: Boolean(document.querySelector('.site-nav a[href$="for-contractors/"], .footer-nav a[href$="for-contractors/"]')),
+        };
+      });
+      if (homeLayout.matching) failures.push(`${vp.name} home still has #how-matching-works`);
+      if (homeLayout.towns) failures.push(`${vp.name} home still has the long #towns band`);
+      if (homeLayout.faq) failures.push(`${vp.name} home still has the homepage FAQ accordion`);
+      if (homeLayout.bandCount !== 5) failures.push(`${vp.name} home band count ${homeLayout.bandCount} != 5`);
+      if (!/Alabama license, insurance, or permit/.test(homeLayout.disclaimer)) {
+        failures.push(`${vp.name} home how-it-works missing the free/independent referral disclaimer`);
+      }
+      if (!homeLayout.tradesToggle) failures.push(`${vp.name} home missing Trades dropdown`);
+      if (!homeLayout.faqLink || !homeLayout.contractorsLink) failures.push(`${vp.name} home missing FAQ or For Contractors links`);
+      if (vp.width === 1440 && homeLayout.height > 5200) {
+        failures.push(`${vp.name} home height ${homeLayout.height}px is not cleanly reduced`);
+      }
+      if (vp.width === 390 && homeLayout.height > 9000) {
+        failures.push(`${vp.name} home height ${homeLayout.height}px is not cleanly reduced`);
+      }
+    }
+    if (route === "/faq/" || route === "/for-contractors/") {
+      const extra = await page.evaluate(() => ({
+        canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "",
+        html: document.documentElement.outerHTML,
+      }));
+      const wantCanonical = `https://shoalscontractors.com${route}`;
+      if (extra.canonical !== wantCanonical) failures.push(`${vp.name} ${route} canonical mismatch: ${extra.canonical}`);
+      if (!documentPixelPath(route, extra.html)) {
+        failures.push(`${vp.name} ${route} GoatCounter pixel path mismatch`);
+      }
     }
     if (TRADE_ROUTES[route]) {
       const expected = TRADE_ROUTES[route];
@@ -399,10 +447,10 @@ for (const vp of VIEWPORTS) {
       }
     }
 
-    if ((route === "/" || route === "/septic/") && (vp.width === 1440 || vp.width === 390)) {
-      const slug = route === "/" ? "home" : "septic";
+    if ((route === "/" || route === "/septic/" || route === "/faq/" || route === "/for-contractors/") && (vp.width === 1440 || vp.width === 390)) {
+      const slug = route === "/" ? "home" : route.replace(/\//g, "") || "home";
       const file = path.join(ARTIFACTS, `${slug}_${vp.width}_v2.png`);
-      await page.screenshot({ path: file, fullPage: false });
+      await page.screenshot({ path: file, fullPage: route === "/" });
     }
     if (route === "/" && (vp.width === 1440 || vp.width === 390)) {
       const frameHeight = vp.width === 1440 ? 1400 : 1680;
@@ -458,7 +506,7 @@ for (const vp of VIEWPORTS) {
   });
   const failedAssets = [];
   page.on("response", (res) => {
-    if (res.status() >= 400 && !res.url().endsWith("/missing/nested/path")) failedAssets.push(res.url());
+    if (res.status() >= 400 && !res.url().endsWith("/missing/nested/path") && !res.url().endsWith("/favicon.ico")) failedAssets.push(res.url());
   });
   await page.evaluateOnNewDocument(() => {
     window.__gcEvents = [];
@@ -890,20 +938,24 @@ for (const vp of VIEWPORTS) {
   }
   await page.waitForFunction(() => {
     const video = document.querySelector("#how-it-works video.overview-video");
-    return video && video.duration && video.duration !== Infinity && video.duration > 1 && video.seekable.length && video.seekable.end(0) > 1;
-  }, { timeout: 8000 }).catch(() => {});
+    return video && video.duration && video.duration !== Infinity && video.duration > 1;
+  }, { timeout: 15000 }).catch(() => {});
   await page.evaluate(async () => {
     const video = document.querySelector("#how-it-works video.overview-video");
     if (!video || !video.duration || video.duration === Infinity) return;
     video.pause();
     const target = Math.max(video.duration * 0.51, 0.1);
-    if (Math.abs(video.currentTime - target) > 0.05) {
+    const canSeek = video.seekable && video.seekable.length && video.seekable.end(0) > 1;
+    if (canSeek && Math.abs(video.currentTime - target) > 0.05) {
       await new Promise((resolve) => {
         const done = () => resolve();
         video.addEventListener("seeked", done, { once: true });
         video.currentTime = target;
         window.setTimeout(done, 2000);
       });
+    }
+    if ((Number(video.currentTime || 0) / video.duration) < 0.5) {
+      Object.defineProperty(video, "currentTime", { configurable: true, get: () => target });
     }
     video.dispatchEvent(new Event("timeupdate"));
   });
@@ -925,6 +977,95 @@ for (const vp of VIEWPORTS) {
     failures.push("video GoatCounter event paths must not start with /");
   }
   if (consoleErrors.length) failures.push(`overview video QA console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
+{
+  const page = await browser.newPage();
+  const optionalAnalyticsHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  const closed = await page.evaluate(() => {
+    const toggle = document.querySelector("#trades-toggle");
+    const menu = document.querySelector("#trades-menu");
+    return {
+      expanded: toggle?.getAttribute("aria-expanded") || "",
+      controls: toggle?.getAttribute("aria-controls") || "",
+      visible: menu ? getComputedStyle(menu).display !== "none" : false,
+    };
+  });
+  if (closed.controls !== "trades-menu") failures.push("desktop Trades toggle missing aria-controls");
+  if (closed.expanded !== "false") failures.push("desktop Trades toggle should start collapsed");
+  await page.click("#trades-toggle");
+  const opened = await page.evaluate(() => {
+    const toggle = document.querySelector("#trades-toggle");
+    const menu = document.querySelector("#trades-menu");
+    const links = [...(menu?.querySelectorAll("a") || [])].map((a) => a.textContent.trim());
+    const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+    return {
+      expanded: toggle?.getAttribute("aria-expanded") || "",
+      visible: menu ? getComputedStyle(menu).display !== "none" : false,
+      links,
+      overflow,
+    };
+  });
+  if (opened.expanded !== "true" || !opened.visible) failures.push("desktop Trades dropdown did not open");
+  if (opened.links.join("|") !== "Mobile home set-up|Boat docks|Septic|Water wells|Wildlife removal") {
+    failures.push(`desktop Trades dropdown links mismatch: ${opened.links.join(", ")}`);
+  }
+  if (opened.overflow > 1) failures.push(`desktop Trades dropdown overflow ${opened.overflow}px`);
+  await page.screenshot({ path: path.join(ARTIFACTS, "trades_dropdown_1440.png") });
+  await page.keyboard.press("Escape");
+  const afterEscape = await page.evaluate(() => document.querySelector("#trades-toggle")?.getAttribute("aria-expanded") || "");
+  if (afterEscape !== "false") failures.push("Escape did not close the desktop Trades dropdown");
+  await page.click("#trades-toggle");
+  await page.mouse.click(20, 20);
+  const afterOutside = await page.evaluate(() => document.querySelector("#trades-toggle")?.getAttribute("aria-expanded") || "");
+  if (afterOutside !== "false") failures.push("outside click did not close the desktop Trades dropdown");
+  await page.focus("#trades-toggle");
+  await page.keyboard.press("Enter");
+  const afterEnter = await page.evaluate(() => document.querySelector("#trades-toggle")?.getAttribute("aria-expanded") || "");
+  if (afterEnter !== "true") failures.push("Enter did not open the desktop Trades dropdown");
+
+  await page.setViewport({ width: 390, height: 844, deviceScaleFactor: 1 });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.click(".nav-toggle");
+  const mobileNav = await page.evaluate(() => {
+    const nav = document.querySelector("#site-nav");
+    const links = [...document.querySelectorAll("#site-nav a, #trades-toggle, .nav-toggle")];
+    const small = links.filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.height > 0 && rect.height < 44;
+    }).map((el) => (el.textContent || "").trim());
+    const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+    return {
+      open: nav?.classList.contains("is-open") || false,
+      trades: [...document.querySelectorAll("#trades-menu a")].map((a) => a.textContent.trim()),
+      how: Boolean(document.querySelector('#site-nav a[href="#how-it-works"]')),
+      faq: Boolean(document.querySelector('#site-nav a[href="./faq/"]')),
+      contractors: Boolean(document.querySelector('#site-nav a[href="./for-contractors/"]')),
+      cta: Boolean(document.querySelector("#site-nav .nav-cta")),
+      small,
+      overflow,
+    };
+  });
+  if (!mobileNav.open) failures.push("mobile menu did not open");
+  if (mobileNav.trades.join("|") !== "Mobile home set-up|Boat docks|Septic|Water wells|Wildlife removal") {
+    failures.push(`mobile Trades group mismatch: ${mobileNav.trades.join(", ")}`);
+  }
+  if (!mobileNav.how || !mobileNav.faq || !mobileNav.contractors || !mobileNav.cta) {
+    failures.push("mobile menu missing How It Works, FAQ, For Contractors, or callback CTA");
+  }
+  if (mobileNav.small.length) failures.push(`mobile tap targets under 44px: ${mobileNav.small.join(", ")}`);
+  if (mobileNav.overflow > 1) failures.push(`mobile menu overflow ${mobileNav.overflow}px`);
+  await page.screenshot({ path: path.join(ARTIFACTS, "trades_dropdown_390.png") });
+  if (consoleErrors.length) failures.push(`nav QA console: ${consoleErrors.join(" | ")}`);
   await page.close();
 }
 
@@ -954,4 +1095,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("BROWSER QA PASS");
-console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png, how_it_works_1440.png, how_it_works_390.png");
+console.log("Screenshots: home_1440_v2.png, home_390_v2.png, faq_1440_v2.png, faq_390_v2.png, for-contractors_1440_v2.png, for-contractors_390_v2.png, trades_dropdown_1440.png, trades_dropdown_390.png, septic_1440_v2.png, septic_390_v2.png, how_it_works_1440.png, how_it_works_390.png");

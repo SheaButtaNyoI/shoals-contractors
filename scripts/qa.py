@@ -20,6 +20,8 @@ HTML_PAGES = [
     ROOT / "septic" / "index.html",
     ROOT / "water-wells" / "index.html",
     ROOT / "wildlife-removal" / "index.html",
+    ROOT / "faq" / "index.html",
+    ROOT / "for-contractors" / "index.html",
     ROOT / "privacy" / "index.html",
     ROOT / "terms" / "index.html",
 ]
@@ -534,7 +536,7 @@ def main() -> int:
     for path in scan_files:
         if not path.is_file():
             continue
-        if ".git" in path.parts:
+        if ".git" in path.parts or "node_modules" in path.parts:
             continue
         if path.suffix.lower() not in {".html", ".css", ".js", ".json", ".xml", ".txt", ".md", ".svg", ".py", ".mjs"} and path.name not in {
             "CNAME",
@@ -572,12 +574,24 @@ def main() -> int:
             fail(errors, f"home page missing town anchor #{town_id}")
     trades_at = home.find('id="services"')
     how_at = home.find('id="how-it-works"')
+    area_at = home.find('id="service-area"')
+    callback_at = home.find('id="callback"')
     matching_at = home.find('id="how-matching-works"')
+    towns_at = home.find('id="towns"')
+    home_faq_at = home.find('id="faq"')
     if trades_at == -1 or how_at == -1 or how_at < trades_at:
         fail(errors, "home page #how-it-works video section must sit below the trade cards")
-    if matching_at == -1 or matching_at < how_at:
-        fail(errors, "home page must keep the existing how-matching-works steps after the video section")
-    how_section = home[how_at : matching_at if matching_at != -1 else how_at + 2500]
+    if matching_at != -1:
+        fail(errors, "home page must retire the duplicate #how-matching-works band")
+    if towns_at != -1:
+        fail(errors, "home page must not keep the long #towns band")
+    if home_faq_at != -1:
+        fail(errors, "home page must move the homeowner FAQ accordion off the homepage")
+    if not (trades_at < how_at < area_at < callback_at):
+        fail(errors, "home page bands must run services, how-it-works, service-area, then callback")
+    if home.count("<section") != 5:
+        fail(errors, f"home page must contain exactly 5 focused bands, got {home.count('<section')}")
+    how_section = home[how_at : area_at if area_at != -1 else how_at + 3500]
     for needle in (
         'class="section video-section"',
         'preload="none"',
@@ -590,9 +604,10 @@ def main() -> int:
         "Watch · 1:05",
         "65-SECOND OVERVIEW",
         "How Shoals Contractors works",
-        "Pick your trade or request a callback in under a minute.",
-        "Your request goes straight to an independent local contractor serving the Shoals.",
-        "Verify their Alabama license and insurance and decide with zero obligation.",
+        "Tell us what you need.",
+        "Your request goes to an independent local contractor in that trade.",
+        "The contractor talks with you directly",
+        "Using Shoals Contractors is free for homeowners. We are not the contractor, we don't set prices, and we don't guarantee a contractor's work or schedule. Before you hire anyone, ask to see their Alabama license, insurance, or permit for the work.",
         'href="#callback"',
         "Request a call back",
     ):
@@ -602,6 +617,24 @@ def main() -> int:
         fail(errors, "home page overview video must not autoplay")
     if home.count('id="how-it-works"') != 1:
         fail(errors, "home page must contain exactly one #how-it-works section")
+    for town_name in (
+        "Florence",
+        "Muscle Shoals",
+        "Sheffield",
+        "Tuscumbia",
+        "Killen",
+        "Rogersville",
+        "Lexington",
+        "Cherokee",
+        "Leighton",
+        "Town Creek",
+        "Waterloo",
+        "Greenhill",
+    ):
+        if town_name not in home[area_at:callback_at]:
+            fail(errors, f"home page service-area strip missing {town_name}")
+    if 'href="./faq/"' not in home or 'href="./for-contractors/"' not in home:
+        fail(errors, "home page must link to /faq/ and /for-contractors/")
 
     septic = (ROOT / "septic" / "index.html").read_text(encoding="utf-8")
     if f"<h1>{SEPTIC_H1}</h1>" not in septic:
@@ -661,6 +694,26 @@ def main() -> int:
                 fail(errors, "404.html must load site CSS and JS")
             if "assets/js/analytics.js" not in html:
                 fail(errors, "404.html must load analytics.js")
+        if 'aria-controls="trades-menu"' not in html or 'id="trades-toggle"' not in html:
+            fail(errors, f"{rel} missing accessible Trades dropdown")
+        if 'aria-expanded="false"' not in html:
+            fail(errors, f"{rel} Trades dropdown must start with aria-expanded=false")
+        for trade_href in (
+            "mobile-home-setup/",
+            "boat-docks/",
+            "septic/",
+            "water-wells/",
+            "wildlife-removal/",
+        ):
+            if trade_href not in html:
+                fail(errors, f"{rel} nav missing trade link {trade_href}")
+        if "How It Works" not in html or "For Contractors" not in html or ">FAQ<" not in html:
+            fail(errors, f"{rel} missing How It Works, FAQ, or For Contractors nav labels")
+        if "Request a Call Back" not in html:
+            fail(errors, f"{rel} missing header Request a Call Back button")
+        if 'href="faq/"' in html or 'href="for-contractors/"' in html:
+            if page.parent != ROOT:
+                fail(errors, f"{rel} must use relative parent paths for FAQ and For Contractors")
         if DISCLOSURE_CORE not in html:
             fail(errors, f"above-the-fold disclosure missing on {page.relative_to(ROOT)}")
         if 'class="disclosure"' not in html:
@@ -741,7 +794,7 @@ def main() -> int:
         if FACEBOOK_URL not in blob or '"sameAs"' not in blob:
             fail(errors, f"{page.relative_to(ROOT)} JSON-LD missing Organization sameAs Facebook URL")
 
-    form_pages = TRADE_PAGES + [ROOT / "index.html"]
+    form_pages = TRADE_PAGES + [ROOT / "index.html", ROOT / "for-contractors" / "index.html"]
     for page in form_pages:
         html = page.read_text(encoding="utf-8")
         rel_privacy = "./privacy/" if page.name == "index.html" and page.parent == ROOT else "../privacy/"
@@ -790,8 +843,10 @@ def main() -> int:
             if 'name="urgency"' not in html:
                 fail(errors, "boat-docks form must include Urgent / Routine timing")
         for display in (slot["phoneDisplay"] for slot in EXPECTED_PHONES.values()):
-            if page.parent == ROOT and display not in html:
+            if page.parent == ROOT and page.name == "index.html" and display not in html:
                 fail(errors, f"home noscript fallback missing {display}")
+            if page.parent.name == "for-contractors" and display not in html:
+                fail(errors, f"for-contractors noscript fallback missing {display}")
         if page.parent.name in EXPECTED_PHONES and EXPECTED_PHONES[page.parent.name]["phoneDisplay"] not in html:
             fail(errors, f"{page.relative_to(ROOT)} noscript fallback missing live number")
 
@@ -804,6 +859,25 @@ def main() -> int:
         h1_match = re.search(r"<h1>.*?</h1>\s*<p class=\"hero-subline\">(.*?)</p>", html, flags=re.S)
         if not h1_match or h1_match.group(1) != REFERRAL_SUBLINE:
             fail(errors, f"{page.relative_to(ROOT)} missing referral subline directly under the H1")
+
+    faq_html = (ROOT / "faq" / "index.html").read_text(encoding="utf-8")
+    contractors_html = (ROOT / "for-contractors" / "index.html").read_text(encoding="utf-8")
+    if 'rel="canonical" href="https://shoalscontractors.com/faq/"' not in faq_html:
+        fail(errors, "faq/index.html canonical must be https://shoalscontractors.com/faq/")
+    if "p=%2Ffaq%2F" not in faq_html:
+        fail(errors, "faq/index.html GoatCounter pixel must use p=/faq/")
+    if 'href="../#callback"' not in faq_html:
+        fail(errors, "faq/index.html must CTA to /#callback")
+    if "FAQPage" not in faq_html:
+        fail(errors, "faq/index.html must include FAQPage JSON-LD")
+    if 'rel="canonical" href="https://shoalscontractors.com/for-contractors/"' not in contractors_html:
+        fail(errors, "for-contractors/index.html canonical must be https://shoalscontractors.com/for-contractors/")
+    if "p=%2Ffor-contractors%2F" not in contractors_html:
+        fail(errors, "for-contractors/index.html GoatCounter pixel must use p=/for-contractors/")
+    if "mailto:info@shoalscontractors.com" not in contractors_html:
+        fail(errors, "for-contractors/index.html must include the contact email")
+    if "callback-form" not in contractors_html:
+        fail(errors, "for-contractors/index.html must include the callback form")
 
     privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
@@ -848,8 +922,8 @@ def main() -> int:
 
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     url_count = sitemap.count("<url>")
-    if sitemap.count("<lastmod>2026-12-22</lastmod>") != url_count or url_count != 8:
-        fail(errors, "sitemap.xml must include lastmod 2026-12-22 on every URL")
+    if sitemap.count("<lastmod>2026-12-28</lastmod>") != url_count or url_count != 10:
+        fail(errors, "sitemap.xml must include lastmod 2026-12-28 on every URL")
     sitemap_locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
     expected_locs = [
         "https://shoalscontractors.com/",
@@ -858,6 +932,8 @@ def main() -> int:
         "https://shoalscontractors.com/septic/",
         "https://shoalscontractors.com/water-wells/",
         "https://shoalscontractors.com/wildlife-removal/",
+        "https://shoalscontractors.com/faq/",
+        "https://shoalscontractors.com/for-contractors/",
         "https://shoalscontractors.com/privacy/",
         "https://shoalscontractors.com/terms/",
     ]
@@ -902,6 +978,10 @@ def main() -> int:
         fail(errors, "form control borders must use the darker WCAG-compliant color")
     if 'event.key !== "Escape"' not in site_js and "Escape" not in site_js:
         fail(errors, "site.js must close the mobile menu on Escape")
+    if "nav-dropdown-toggle" not in site_js or "trades-menu" not in site_js:
+        fail(errors, "site.js must wire the Trades dropdown")
+    if "faq" not in analytics_js or "for-contractors" not in analytics_js:
+        fail(errors, "analytics.js must recognize FAQ and For Contractors pages")
     if "at least 10 digits" not in site_js:
         fail(errors, "site.js must validate phone numbers with at least 10 digits")
     if "prefers-reduced-motion" not in css:

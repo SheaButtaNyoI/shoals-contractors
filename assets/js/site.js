@@ -479,15 +479,57 @@
   function bindNav() {
     var toggle = document.querySelector(".nav-toggle");
     var nav = document.querySelector(".site-nav");
+    var trades = document.querySelector(".nav-trades");
+    var tradesToggle = document.querySelector(".nav-dropdown-toggle");
+    var tradesMenu = document.getElementById("trades-menu");
     if (!toggle || !nav) return;
-    toggle.addEventListener("click", function () {
-      var open = nav.classList.toggle("is-open");
+
+    function setMenu(open) {
+      nav.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    function setTrades(open) {
+      if (!trades || !tradesToggle || !tradesMenu) return;
+      trades.classList.toggle("is-open", open);
+      tradesMenu.classList.toggle("is-open", open);
+      tradesToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+
+    toggle.addEventListener("click", function () {
+      setMenu(!nav.classList.contains("is-open"));
     });
+
+    if (tradesToggle) {
+      tradesToggle.addEventListener("click", function (event) {
+        event.preventDefault();
+        setTrades(tradesToggle.getAttribute("aria-expanded") !== "true");
+      });
+      tradesToggle.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setTrades(true);
+          var first = tradesMenu && tradesMenu.querySelector("a");
+          if (first) first.focus();
+        }
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      if (!trades || !trades.classList.contains("is-open")) return;
+      if (trades.contains(event.target)) return;
+      setTrades(false);
+    });
+
     document.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape" || !nav.classList.contains("is-open")) return;
-      nav.classList.remove("is-open");
-      toggle.setAttribute("aria-expanded", "false");
+      if (event.key !== "Escape") return;
+      if (trades && trades.classList.contains("is-open")) {
+        setTrades(false);
+        if (tradesToggle) tradesToggle.focus();
+        return;
+      }
+      if (!nav.classList.contains("is-open")) return;
+      setMenu(false);
       toggle.focus();
     });
   }

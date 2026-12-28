@@ -744,21 +744,68 @@ def schema_block(url: str, service_name: str, faqs: list[tuple[str, str]], crumb
     return json.dumps(graph, ensure_ascii=False, indent=2)
 
 
+TRADE_NAV = [
+    ("mobile-home-setup", "Mobile home set-up"),
+    ("boat-docks", "Boat docks"),
+    ("septic", "Septic"),
+    ("water-wells", "Water wells"),
+    ("wildlife-removal", "Wildlife removal"),
+]
+TRADE_SLUGS = {slug for slug, _label in TRADE_NAV}
+HOME_MATCH_DISCLAIMER = (
+    "Using Shoals Contractors is free for homeowners. We are not the contractor, we don't set prices, "
+    "and we don't guarantee a contractor's work or schedule. Before you hire anyone, ask to see their "
+    "Alabama license, insurance, or permit for the work."
+)
+SERVICE_TOWNS = [
+    ("florence", "Florence"),
+    ("muscle-shoals", "Muscle Shoals"),
+    ("sheffield", "Sheffield"),
+    ("tuscumbia", "Tuscumbia"),
+    ("killen", "Killen"),
+    ("rogersville", "Rogersville"),
+    ("lexington", "Lexington"),
+    ("cherokee", "Cherokee"),
+    ("leighton", "Leighton"),
+    ("town-creek", "Town Creek"),
+    ("waterloo", "Waterloo"),
+    ("greenhill", "Greenhill"),
+]
+
+
+def how_href(depth: int, current: str) -> str:
+    if current == "home":
+        return "#how-it-works"
+    return prefix(depth) + "#how-it-works"
+
+
+def callback_nav_href(depth: int, current: str) -> str:
+    if current in TRADE_SLUGS or current == "home":
+        return "#callback"
+    if depth == 0:
+        return "./#callback"
+    return "../#callback"
+
+
 def nav(depth: int, current: str) -> str:
     p = prefix(depth)
-    items = [
-        (p, "Home", "home"),
-        (p + "mobile-home-setup/", "Mobile home set-up", "mobile-home-setup"),
-        (p + "boat-docks/", "Boat docks", "boat-docks"),
-        (p + "septic/", "Septic", "septic"),
-        (p + "water-wells/", "Water wells", "water-wells"),
-        (p + "wildlife-removal/", "Wildlife removal", "wildlife-removal"),
-    ]
-    lis = []
-    for href, label, key in items:
-        cur = ' aria-current="page"' if key == current else ""
-        lis.append(f'          <li><a href="{href}"{cur}>{label}</a></li>')
-    return "\n".join(lis)
+    trade_items = []
+    for slug, label in TRADE_NAV:
+        cur = ' aria-current="page"' if slug == current else ""
+        trade_items.append(f'              <li><a href="{p}{slug}/"{cur}>{label}</a></li>')
+    faq_cur = ' aria-current="page"' if current == "faq" else ""
+    contractors_cur = ' aria-current="page"' if current == "for-contractors" else ""
+    trades_current = ' data-current="true"' if current in TRADE_SLUGS else ""
+    return f"""          <li class="nav-trades">
+            <button class="nav-dropdown-toggle" type="button" id="trades-toggle" aria-expanded="false" aria-controls="trades-menu"{trades_current}>Trades</button>
+            <ul class="nav-dropdown-menu" id="trades-menu">
+{chr(10).join(trade_items)}
+            </ul>
+          </li>
+          <li><a href="{how_href(depth, current)}">How It Works</a></li>
+          <li><a href="{p}faq/"{faq_cur}>FAQ</a></li>
+          <li><a href="{p}for-contractors/"{contractors_cur}>For Contractors</a></li>
+          <li class="nav-cta-item"><a class="btn btn-primary nav-cta" href="{callback_nav_href(depth, current)}">Request a Call Back</a></li>"""
 
 
 def header(depth: int, current: str, disclosure: str, logo_src: str | None = None) -> str:
@@ -784,7 +831,7 @@ def header(depth: int, current: str, disclosure: str, logo_src: str | None = Non
       </a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
       <nav class="site-nav" id="site-nav" aria-label="Primary">
-        <ul>
+        <ul class="nav-list">
 {nav(depth, current)}
         </ul>
       </nav>
@@ -814,6 +861,8 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
           <li><a href="{p}septic/">Septic</a></li>
           <li><a href="{p}water-wells/">Water wells</a></li>
           <li><a href="{p}wildlife-removal/">Wildlife removal</a></li>
+          <li><a href="{p}faq/">FAQ</a></li>
+          <li><a href="{p}for-contractors/">For Contractors</a></li>
           <li><a href="{p}privacy/">Privacy Policy</a></li>
           <li><a href="{p}terms/">Terms of Use</a></li>
         </ul>
@@ -973,15 +1022,26 @@ def write(path: Path, content: str) -> None:
     print("wrote", path.relative_to(ROOT))
 
 
-def build_home() -> None:
-    faqs = [
+def home_faqs() -> list[tuple[str, str]]:
+    return [
         ("Is using Shoals Contractors free for homeowners?",
          "Using Shoals Contractors is free for homeowners. We are not the contractor, we don't set prices, and we don't guarantee a contractor's work or schedule."),
         ("Where does Shoals Contractors cover?",
-         "Shoals Contractors serves homeowners in Lauderdale County and Colbert County, Alabama. That includes Florence, Muscle Shoals, Killen, Tuscumbia, Sheffield, and Rogersville, plus the rural areas outside the towns."),
+         "Shoals Contractors serves homeowners in Lauderdale County and Colbert County, Alabama, including Florence, Muscle Shoals, Sheffield, Tuscumbia, Killen, Rogersville, Lexington, Cherokee, Leighton, Town Creek, Waterloo, and Greenhill, plus rural areas outside the towns."),
         ("What happens after I call or send the form?",
          "Your request goes to an independent local contractor in that trade. The contractor talks with you directly. They look at the job, give you their own price, and you decide whether to hire them."),
     ]
+
+
+def service_town_chips() -> str:
+    chips = []
+    for town_id, name in SERVICE_TOWNS:
+        chips.append(f'          <li class="chip" id="{town_id}">{esc(name)}</li>')
+    return "\n".join(chips)
+
+
+def build_home() -> None:
+    faqs = home_faqs()
     cards = []
     for svc in SERVICES:
         cards.append(f"""          <article class="card">
@@ -992,32 +1052,14 @@ def build_home() -> None:
             </div>
             <p><a class="card-link" href="./{svc["slug"]}/">{esc(svc["card_link"])}</a></p>
           </article>""")
-    town_blocks = []
-    for town in TOWNS:
-        notes = "\n".join(
-            f'            <li>{esc(town["notes"][svc["slug"]])} <a href="./{svc["slug"]}/">{esc(svc["card_link"])}</a></li>'
-            for svc in SERVICES
-        )
-        town_blocks.append(f"""        <article class="town-block" id="{town["id"]}">
-          <h3>{town["name"]}</h3>
-          <p>{esc(town["overview"])}</p>
-          <ul class="list-plain">
-{notes}
-          </ul>
-        </article>""")
-    faq_html = "\n".join(
-        f"""        <details>
-          <summary>{esc(q)}</summary>
-          <p>{esc(a)}</p>
-        </details>"""
-        for q, a in faqs
-    )
     inner = f"""{header(0, "home", HOME_DISCLOSURE)}
   <main id="main" tabindex="-1">
     <section class="hero">
       <div class="wrap">
         <h1>{esc(HOME_H1)}</h1>
         <p class="lede">Need a mobile home set, a dock repaired, a septic tank pumped, a well pump fixed, or bats out of the attic? Pick the service below. Calling or sending the form is free, and your request goes to an independent local contractor who does that kind of work.</p>
+        <p class="hero-trust">Free for homeowners · Independent local referral · Not a licensed contractor</p>
+        <p class="hero-cta"><a class="btn btn-primary" href="#callback">Request a call back</a></p>
       </div>
     </section>
     <section class="section" id="services">
@@ -1042,12 +1084,13 @@ def build_home() -> None:
         <div class="video-copy">
           <p class="kicker">65-SECOND OVERVIEW</p>
           <h2>How Shoals Contractors works</h2>
-          <p>Shoals Contractors is a free independent local referral hub for Lauderdale and Colbert County homeowners looking for harder-to-find specialty trades. Watch the short overview, then pick a trade or request a callback with no obligation.</p>
+          <p>Watch the short overview, then pick a trade or request a callback. Each trade has its own phone line, so a septic call does not end up with a dock builder.</p>
           <ol class="video-steps">
-            <li>Pick your trade or request a callback in under a minute.</li>
-            <li>Your request goes straight to an independent local contractor serving the Shoals.</li>
-            <li>Verify their Alabama license and insurance and decide with zero obligation.</li>
+            <li>Tell us what you need. Call the number for your service, or fill out the short form.</li>
+            <li>Your request goes to an independent local contractor in that trade.</li>
+            <li>The contractor talks with you directly, gives you their own price, and you decide whether to hire them.</li>
           </ol>
+          <p class="match-disclaimer">{esc(HOME_MATCH_DISCLAIMER)}</p>
           <p class="video-cta"><a class="btn btn-primary" href="#callback">Request a call back</a></p>
         </div>
       </div>
@@ -1055,64 +1098,22 @@ def build_home() -> None:
         <style>.video-play-btn{{display:none}}</style>
       </noscript>
     </section>
-    <section class="section section-alt" id="how-matching-works">
+    <section class="section section-alt" id="service-area">
       <div class="wrap">
-        <h2>How free matching works</h2>
-        <div class="steps">
-          <article class="step">
-            <h3>Tell us what you need.</h3>
-            <p>Call the number for your service, or fill out the short form with your name, phone number, town or ZIP, and whether it's urgent.</p>
-          </article>
-          <article class="step">
-            <h3>Your request goes to an independent local contractor in that trade.</h3>
-            <p>Each service on this site has its own phone line, so a septic call doesn't end up with a dock builder.</p>
-          </article>
-          <article class="step">
-            <h3>The contractor talks with you directly.</h3>
-            <p>They look at the job, give you their own price, and you decide whether to hire them. Any contract, payment, and warranty is between you and the contractor.</p>
-          </article>
-        </div>
-        <p>Using Shoals Contractors is free for homeowners. We are not the contractor, we don't set prices, and we don't guarantee a contractor's work or schedule. Before you hire anyone, ask to see their license, certification, or permit for the work.</p>
+        <h2>Where we cover</h2>
+        <p>Shoals Contractors serves homeowners in <strong>Lauderdale County</strong> and <strong>Colbert County</strong>, Alabama, including the towns below and rural areas outside town limits.</p>
+        <ul class="town-list">
+{service_town_chips()}
+        </ul>
+        <p class="area-note">Live elsewhere in Lauderdale or Colbert County? You are still in the service area. Call the number for the service you need, or request a callback.</p>
       </div>
     </section>
-    <section class="section" id="service-area">
-      <div class="wrap split">
-        <div>
-          <h2>Where we cover</h2>
-          <p>Shoals Contractors serves homeowners in <strong>Lauderdale County</strong> and <strong>Colbert County</strong>, Alabama. That includes Florence, Muscle Shoals, Killen, Tuscumbia, Sheffield, and Rogersville, plus the rural areas outside the towns.</p>
-          <p>A lot of the Shoals lives outside city limits. About 45% of residents in the two counties live outside the incorporated towns (Census, 2024), and many of those homes are on septic systems, private wells, or rural lots where these services come up.</p>
-          <ul class="town-list">
-{town_badges(0)}
-          </ul>
-        </div>
-        <svg class="county-map" viewBox="0 0 320 220" role="img" aria-label="Simple outline of Lauderdale and Colbert counties along the Tennessee River, with no street address pin">
-          <rect width="320" height="220" fill="#f8f7f4"></rect>
-          <path d="M30 40 H150 V120 H30 Z" fill="#efece6" stroke="#15232e" stroke-width="2"></path>
-          <path d="M150 90 H290 V190 H150 Z" fill="#e8c9a8" stroke="#15232e" stroke-width="2"></path>
-          <path d="M20 118 C 90 100, 160 140, 300 112" fill="none" stroke="#a84018" stroke-width="4"></path>
-          <text x="48" y="78" fill="#15232e" font-size="14">Lauderdale</text>
-          <text x="188" y="150" fill="#15232e" font-size="14">Colbert</text>
-        </svg>
-      </div>
-    </section>
-    <section class="section section-alt" id="towns">
-      <div class="wrap">
-        <h2>Towns we cover in the Shoals</h2>
-{chr(10).join(town_blocks)}
-        <p>Live somewhere else in Lauderdale or Colbert County, like Lexington, Anderson, Waterloo, St. Florian, Leighton, Cherokee, or Littleville? You're still in the service area. Call the number for the service you need.</p>
-      </div>
-    </section>
-    <section class="section faq" id="faq">
-      <div class="wrap">
-        <h2>Questions homeowners ask</h2>
-{faq_html}
-      </div>
-    </section>
-    <section class="section section-alt" id="callback">
+    <section class="section" id="callback">
       <div class="wrap split">
         <div>
           <h2>Request a call back</h2>
           <p>Tell us what you need and an independent local contractor for that service can contact you. It's free, and there's no obligation to hire anyone.</p>
+          <p>More detail is on the <a href="./faq/">homeowner FAQ</a>. Independent local contractors can read <a href="./for-contractors/">For Contractors</a>.</p>
         </div>
         <form class="form-panel callback-form" data-trade="general" action="{FORMSPREE_ENDPOINT}" method="post" novalidate data-clarity-mask="true">
           <div class="form-grid">
@@ -1581,10 +1582,240 @@ def build_404() -> None:
     write(ROOT / "404.html", html)
 
 
+def faq_items() -> list[tuple[str, str]]:
+    phone_bits = "; ".join(
+        f'{info["label"]} {info["display"]}' for info in TRADE_PHONES.values()
+    )
+    return [
+        (
+            "Is using Shoals Contractors free for homeowners?",
+            "Using Shoals Contractors is free for homeowners. We are not the contractor, we don't set prices, and we don't guarantee a contractor's work or schedule.",
+        ),
+        (
+            "How does free matching work?",
+            "You pick a trade, call that trade's local (256) line, or send the callback form with your name, phone number, town or ZIP, and whether the job is urgent. Your request goes to an independent local contractor in that trade. The contractor talks with you directly, looks at the job, gives you their own price, and you decide whether to hire them.",
+        ),
+        (
+            "How do the trade phone lines work?",
+            "Each of the five trades has its own local (256) number: "
+            + phone_bits
+            + ". Calls to those numbers are routed to an independent local contractor or to the referral line. Shoals Contractors is a referral service, not the contractor. There is no separate site-wide main phone line.",
+        ),
+        (
+            "What happens after I call or send the form?",
+            "Your request goes to an independent local contractor in that trade. The contractor talks with you directly. They look at the job, give you their own price, and you decide whether to hire them. Any contract, payment, and warranty is between you and the contractor.",
+        ),
+        (
+            "How do I verify an Alabama license, insurance, or permit?",
+            "Before you hire anyone, ask to see their Alabama license, insurance, or permit for the work, and check it with the issuing agency. Manufactured home installers are certified by the Alabama Manufactured Housing Commission (AMHC). Septic work is done by Alabama Onsite Wastewater Board (AOWB) licensees. Water well drillers need an ADEM license. Nuisance wildlife operators need an ADCNR Nuisance Wildlife Control Operator permit. Dock and boathouse work on Wilson, Pickwick, and Wheeler lakes usually needs a TVA Section 26a permit. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number.",
+        ),
+        (
+            "Where does Shoals Contractors cover?",
+            "Shoals Contractors serves homeowners in Lauderdale County and Colbert County, Alabama, including Florence, Muscle Shoals, Sheffield, Tuscumbia, Killen, Rogersville, Lexington, Cherokee, Leighton, Town Creek, Waterloo, and Greenhill, plus rural areas outside the towns.",
+        ),
+        (
+            "Is Shoals Contractors the contractor?",
+            "No. Shoals Contractors is an independent local referral and advertising service. We do not move, install, build, pump, drill, repair, or remove anything, and we do not employ the contractors we refer to. Contractors are independent businesses.",
+        ),
+        (
+            "What information do you collect, and who sees it?",
+            "If you send the callback form, we collect the details you enter so the request can be passed to an independent local contractor for that service. Those contractors may pay a flat advertising or referral fee. We do not sell your personal information for money to unrelated third parties. See the Privacy Policy for the full list of processors and your choices.",
+        ),
+        (
+            "Do you guarantee a contractor's work, price, or schedule?",
+            "No. We do not set prices, and we do not guarantee a contractor's work, availability, or schedule. Ask for the price and scope in writing, and decide with the contractor directly.",
+        ),
+    ]
+
+
+def contractor_faqs() -> list[tuple[str, str]]:
+    return [
+        (
+            "Does Shoals Contractors employ the contractors it refers to?",
+            "No. Contractors are independent businesses. Shoals Contractors is a referral and advertising service and does not perform contracting work.",
+        ),
+        (
+            "How do homeowner inquiries reach independent contractors?",
+            "Homeowners call the local (256) line for one of the five trades, or they send the callback form. Those calls and requests are passed to independent local contractors for that trade in Lauderdale and Colbert counties.",
+        ),
+        (
+            "What license, insurance, or permit should a contractor expect homeowners to ask about?",
+            "Homeowners are told to ask for the Alabama license, insurance, or permit that applies to the work, such as AMHC certification, an AOWB license, an ADEM water well driller license, an ADCNR nuisance wildlife permit, or a TVA Section 26a permit for covered dock work. Shoals Contractors does not display contractor license numbers.",
+        ),
+        (
+            "How can a contractor get in touch?",
+            "Email info@shoalscontractors.com or use the callback form on this site. Include the trade you work in and the Lauderdale or Colbert County areas you serve.",
+        ),
+    ]
+
+
+def faq_details(faqs: list[tuple[str, str]]) -> str:
+    return "\n".join(
+        f"""        <details>
+          <summary>{esc(q)}</summary>
+          <p>{esc(a)}</p>
+        </details>"""
+        for q, a in faqs
+    )
+
+
+def build_faq() -> None:
+    faqs = faq_items()
+    phone_list = "\n".join(
+        f'          <li><a href="../{slug}/">{esc(info["label"])}</a>: {esc(info["display"])}</li>'
+        for slug, info in TRADE_PHONES.items()
+    )
+    inner = f"""{header(1, "faq", HOME_DISCLOSURE)}
+  <main id="main" class="section" tabindex="-1">
+    <div class="wrap">
+      <h1>Homeowner FAQ</h1>
+      <p class="lede">Straight answers about free matching, the five trade phone lines, licenses and permits, the Lauderdale and Colbert County service area, and how this independent referral site handles your information.</p>
+      <p class="hero-cta"><a class="btn btn-primary" href="../#callback">Request a call back</a></p>
+      <div class="faq" id="faq">
+        <h2>Questions homeowners ask</h2>
+{faq_details(faqs)}
+      </div>
+      <h2>Trade phone lines</h2>
+      <p>Each trade has its own local (256) number. Calls are routed to an independent local contractor or to the referral line.</p>
+      <ul class="list-plain">
+{phone_list}
+      </ul>
+      <p>{esc(PHONE_DISCLAIMER)}</p>
+      <h2>Before you hire</h2>
+      <p>{esc(HOME_MATCH_DISCLAIMER)}</p>
+      <p>Read the trade page for the license or permit notes that apply to that work, then request a callback if you want an independent local contractor to contact you.</p>
+      <p class="hero-cta"><a class="btn btn-primary" href="../#callback">Request a call back</a></p>
+    </div>
+  </main>
+{footer(1, "../#callback")}"""
+    html = page_shell(
+        1,
+        "Homeowner FAQ | Shoals Contractors",
+        "Honest answers about free contractor matching, trade phone lines, Alabama licenses and permits, and the Lauderdale and Colbert County service area.",
+        "https://shoalscontractors.com/faq/",
+        schema_block(
+            "https://shoalscontractors.com/faq/",
+            "Local contractor referral and quote matching",
+            faqs,
+            [("Home", "https://shoalscontractors.com/"), ("FAQ", "https://shoalscontractors.com/faq/")],
+        ),
+        'data-trade="general" data-home="../"',
+        inner,
+    )
+    write(ROOT / "faq" / "index.html", html)
+
+
+def build_contractors() -> None:
+    faqs = contractor_faqs()
+    trade_list = "\n".join(
+        f'          <li><a href="../{svc["slug"]}/">{esc(svc["nav"])}</a> — {esc(TRADE_PHONES[svc["slug"]]["display"])}</li>'
+        for svc in SERVICES
+    )
+    inner = f"""{header(1, "for-contractors", HOME_DISCLOSURE)}
+  <main id="main" class="section" tabindex="-1">
+    <div class="wrap">
+      <h1>For independent local contractors</h1>
+      <p class="lede">Shoals Contractors routes Lauderdale and Colbert County homeowner inquiries for five specialty trades to independent local contractors. This page explains how that works and how to get in touch.</p>
+      <h2>How homeowner inquiries are routed</h2>
+      <p>Homeowners pick a trade, call that trade's local (256) line, or send the callback form. Calls and form requests are passed to independent local contractors for that trade. The contractor talks with the homeowner directly, sets their own price, and decides whether to take the job. Shoals Contractors does not perform the work and does not employ the contractors it refers to.</p>
+      <h2>Trades on this site</h2>
+      <ul class="list-plain">
+{trade_list}
+      </ul>
+      <p>{esc(PHONE_DISCLAIMER)}</p>
+      <h2>License, insurance, and permit expectations</h2>
+      <p>Homeowners are told to ask for the Alabama license, insurance, or permit that applies before they hire anyone. Depending on the trade, that can include AMHC certification for manufactured home installation, an AOWB license for septic work, an ADEM water well driller license, an ADCNR nuisance wildlife permit, or a TVA Section 26a permit for covered dock work. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Contractors remain responsible for their own licensing, insurance, permits, prices, schedule, and workmanship.</p>
+      <h2>Get in touch</h2>
+      <p>Email <span data-config="email-link">{MAILTO_LINK}</span> or use the callback form. Say which trade you work in and which Lauderdale or Colbert County areas you serve.</p>
+      <p class="hero-cta"><a class="btn btn-primary" href="#callback">Request a call back</a></p>
+    </div>
+    <section class="section" id="callback">
+      <div class="wrap split">
+        <div>
+          <h2>Request a call back</h2>
+          <p>Send a short note and we can follow up. Homeowners can also use this form to ask for an independent local contractor in one of the five trades.</p>
+        </div>
+        <form class="form-panel callback-form" data-trade="general" action="{FORMSPREE_ENDPOINT}" method="post" novalidate data-clarity-mask="true">
+          <div class="form-grid">
+{honeypot("contractors")}
+            <div>
+              <label for="contractors-service">What is this about?</label>
+              <select id="contractors-service" name="service" required>
+                <option value="">Select a service</option>
+                <option value="mobile-home-setup">Mobile home set-up</option>
+                <option value="boat-docks">Boat dock or boathouse</option>
+                <option value="septic">Septic</option>
+                <option value="water-wells">Water well</option>
+                <option value="wildlife-removal">Wildlife removal</option>
+                <option value="general">Contractor inquiry / not sure</option>
+              </select>
+            </div>
+            <div>
+              <label for="contractors-name">Your name</label>
+              <input id="contractors-name" name="name" type="text" autocomplete="name" required>
+            </div>
+            <div>
+              <label for="contractors-phone">Phone number</label>
+              <input id="contractors-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
+            </div>
+            <div>
+              <label for="contractors-location">Town or ZIP</label>
+              <input id="contractors-location" name="location" type="text" list="contractors-towns" required>
+              <datalist id="contractors-towns" data-town-list></datalist>
+            </div>
+            <fieldset>
+              <legend>Is this urgent?</legend>
+              <div class="radio-row">
+                <label><input type="radio" name="urgency" value="Urgent" required> Urgent</label>
+                <label><input type="radio" name="urgency" value="Routine" required> Routine</label>
+              </div>
+            </fieldset>
+            <div>
+              <label for="contractors-details">Anything we should know? (optional)</label>
+              <textarea id="contractors-details" name="details" maxlength="600"></textarea>
+            </div>
+{hidden_consent_fields()}
+{hidden_attribution_fields()}
+{consent_box("contractors", 1)}
+            <button class="btn btn-primary" type="submit">Send my request</button>
+            <p class="form-status" role="status" aria-live="polite"></p>
+{noscript_phones("general")}
+            <p class="note">Shoals Contractors is an independent referral service and does not perform contracting work.</p>
+          </div>
+        </form>
+      </div>
+    </section>
+    <section class="section section-alt faq" id="faq">
+      <div class="wrap">
+        <h2>Contractor questions</h2>
+{faq_details(faqs)}
+      </div>
+    </section>
+  </main>
+{footer(1, "#callback")}"""
+    html = page_shell(
+        1,
+        "For Contractors | Shoals Contractors",
+        "How Shoals Contractors routes Lauderdale and Colbert County homeowner inquiries to independent local contractors in five specialty trades.",
+        "https://shoalscontractors.com/for-contractors/",
+        schema_block(
+            "https://shoalscontractors.com/for-contractors/",
+            "Local contractor referral and quote matching",
+            faqs,
+            [("Home", "https://shoalscontractors.com/"), ("For Contractors", "https://shoalscontractors.com/for-contractors/")],
+        ),
+        'data-trade="general" data-home="../"',
+        inner,
+    )
+    write(ROOT / "for-contractors" / "index.html", html)
+
+
 def main() -> None:
     build_home()
     for svc in SERVICES:
         build_service(svc)
+    build_faq()
+    build_contractors()
     build_privacy()
     build_terms()
     build_404()
