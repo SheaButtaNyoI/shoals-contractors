@@ -84,6 +84,8 @@
     if (trade && trade !== "general") return slug(trade);
     if (/\/privacy$/i.test(path) || /\/privacy\//i.test(location.pathname || "")) return "privacy";
     if (/\/terms$/i.test(path) || /\/terms\//i.test(location.pathname || "")) return "terms";
+    if (/\/faq$/i.test(path) || /\/faq\//i.test(location.pathname || "")) return "faq";
+    if (/\/for-contractors$/i.test(path) || /\/for-contractors\//i.test(location.pathname || "")) return "for-contractors";
     if (/\/mobile-home-setup(\/|$)/i.test(path)) return "mobile-home-setup";
     if (/\/boat-docks(\/|$)/i.test(path)) return "boat-docks";
     if (/\/septic(\/|$)/i.test(path)) return "septic";
@@ -545,6 +547,10 @@
         trackNav("menu", "header");
         return;
       }
+      if (link.matches && link.matches("button.nav-dropdown-toggle")) {
+        trackNav("trades", "header");
+        return;
+      }
 
       if (link.tagName !== "A") return;
       var href = link.getAttribute("href") || "";
@@ -606,6 +612,18 @@
       }
       if (/terms\/?$/.test(href)) {
         trackNav("terms", place);
+        return;
+      }
+      if (/faq\/?$/.test(href)) {
+        trackNav("faq", place);
+        return;
+      }
+      if (/for-contractors\/?$/.test(href)) {
+        trackNav("for-contractors", place);
+        return;
+      }
+      if (/#how-it-works$/.test(href)) {
+        trackNav("how-it-works", place);
       }
     } catch (err) {}
   }
@@ -705,7 +723,7 @@
 
   function bindSectionViews() {
     if (typeof window.IntersectionObserver !== "function") return;
-    var ids = ["services", "trades", "how-it-works", "how-matching-works", "service-area", "towns", "callback", "faq"];
+    var ids = ["services", "trades", "how-it-works", "service-area", "callback", "faq"];
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;

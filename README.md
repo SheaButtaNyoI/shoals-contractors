@@ -10,12 +10,14 @@ Static referral hub for [shoalscontractors.com](https://shoalscontractors.com/).
 - `/septic/`
 - `/water-wells/`
 - `/wildlife-removal/`
+- `/faq/`
+- `/for-contractors/`
 - `/privacy/`
 - `/terms/`
 - `/llms.txt`
 - `404.html`
 
-Town coverage lives as sections on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`) and as town notes on each service page. There are no standalone town URLs.
+Town coverage lives as a compact service-area strip on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`, plus Lexington, Cherokee, Leighton, Town Creek, Waterloo, and Greenhill) and as town notes on each service page. There are no standalone town URLs.
 
 All asset, config, and page links use relative paths so the same files work on the GitHub Pages project preview and on the custom domain.
 
@@ -108,7 +110,7 @@ GoatCounter events:
 - `form-validation-error/<trade>` — failed validation; title includes invalid field names and count only
 - `outbound-click/<hostname>` — external links, including the Facebook Page
 - `scroll-depth/<page-slug>/25|50|75|90` — once per threshold per page load
-- `section-view/<page-slug>/<section-id>` — once per key section per page load (`services`, `how-it-works`, `how-matching-works`, `service-area`, `callback`, `faq`, and similar)
+- `section-view/<page-slug>/<section-id>` — once per key section per page load (`services`, `how-it-works`, `service-area`, `callback`, `faq`, and similar)
 - `video-play/shoals-overview` — first overview-video play, once per page load
 - `video-progress-50/shoals-overview` — overview video reaches 50%, once per page load
 - `video-complete/shoals-overview` — overview video ends, once per page load
