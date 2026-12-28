@@ -276,6 +276,24 @@ a:hover {
   white-space: nowrap;
 }
 
+.site-nav a.nav-cta,
+.site-nav a.btn-primary,
+.site-nav .nav-cta {
+  color: #ffffff;
+  background: #a84018;
+  text-decoration: none;
+}
+
+.site-nav a.nav-cta:hover,
+.site-nav a.nav-cta:focus-visible,
+.site-nav a.btn-primary:hover,
+.site-nav a.btn-primary:focus-visible,
+.site-nav .nav-cta:hover,
+.site-nav .nav-cta:focus-visible {
+  color: #ffffff;
+  background: #8b3a16;
+}
+
 .hero-trust {
   margin: 0 0 1rem;
   font-weight: 700;
@@ -1045,7 +1063,7 @@ th {
     top: 100%;
     background: var(--stone);
     border-bottom: 1px solid var(--line);
-    padding: 0.8rem 1rem 1rem;
+    padding: 1rem 1rem 1.25rem;
   }
 
   .site-nav.is-open {

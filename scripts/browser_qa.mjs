@@ -1020,6 +1020,29 @@ for (const vp of VIEWPORTS) {
     failures.push(`desktop Trades dropdown links mismatch: ${opened.links.join(", ")}`);
   }
   if (opened.overflow > 1) failures.push(`desktop Trades dropdown overflow ${opened.overflow}px`);
+  const desktopCta = await page.evaluate(() => {
+    const cta = document.querySelector(".site-nav .nav-cta");
+    const style = cta ? getComputedStyle(cta) : null;
+    return {
+      text: cta ? cta.textContent.trim() : "",
+      color: style ? style.color : "",
+      background: style ? style.backgroundColor : "",
+    };
+  });
+  if (desktopCta.text !== "Request a Call Back") failures.push(`desktop header CTA text mismatch: ${desktopCta.text}`);
+  if (desktopCta.color !== "rgb(255, 255, 255)") failures.push(`desktop header CTA color ${desktopCta.color} is not #ffffff`);
+  {
+    const fg = parseRgb(desktopCta.color);
+    const bg = parseRgb(desktopCta.background);
+    const ratio = fg && bg ? contrastRgb(fg, bg) : 0;
+    if (ratio < 5.5) failures.push(`desktop header CTA contrast ${ratio.toFixed(2)} < 5.5`);
+  }
+  await page.hover(".site-nav .nav-cta");
+  const desktopCtaHover = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector(".site-nav .nav-cta"));
+    return { color: style.color, background: style.backgroundColor };
+  });
+  if (desktopCtaHover.color !== "rgb(255, 255, 255)") failures.push(`desktop header CTA hover color ${desktopCtaHover.color} is not #ffffff`);
   await page.screenshot({ path: path.join(ARTIFACTS, "trades_dropdown_1440.png") });
   await page.keyboard.press("Escape");
   const afterEscape = await page.evaluate(() => document.querySelector("#trades-toggle")?.getAttribute("aria-expanded") || "");
@@ -1044,15 +1067,25 @@ for (const vp of VIEWPORTS) {
       return rect.height > 0 && rect.height < 44;
     }).map((el) => (el.textContent || "").trim());
     const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+    const header = document.querySelector(".site-header");
+    const tradesToggle = document.querySelector("#trades-toggle");
+    const cta = document.querySelector(".site-nav .nav-cta");
+    const ctaStyle = cta ? getComputedStyle(cta) : null;
     return {
       open: nav?.classList.contains("is-open") || false,
       trades: [...document.querySelectorAll("#trades-menu a")].map((a) => a.textContent.trim()),
       how: Boolean(document.querySelector('#site-nav a[href="#how-it-works"]')),
       faq: Boolean(document.querySelector('#site-nav a[href="./faq/"]')),
       contractors: Boolean(document.querySelector('#site-nav a[href="./for-contractors/"]')),
-      cta: Boolean(document.querySelector("#site-nav .nav-cta")),
+      cta: Boolean(cta),
       small,
       overflow,
+      headerBottom: header ? header.getBoundingClientRect().bottom : 0,
+      tradesTop: tradesToggle ? tradesToggle.getBoundingClientRect().top : 0,
+      navPaddingTop: nav ? getComputedStyle(nav).paddingTop : "",
+      ctaColor: ctaStyle ? ctaStyle.color : "",
+      ctaBackground: ctaStyle ? ctaStyle.backgroundColor : "",
+      ctaText: cta ? cta.textContent.trim() : "",
     };
   });
   if (!mobileNav.open) failures.push("mobile menu did not open");
@@ -1064,6 +1097,20 @@ for (const vp of VIEWPORTS) {
   }
   if (mobileNav.small.length) failures.push(`mobile tap targets under 44px: ${mobileNav.small.join(", ")}`);
   if (mobileNav.overflow > 1) failures.push(`mobile menu overflow ${mobileNav.overflow}px`);
+  if (!(mobileNav.tradesTop >= mobileNav.headerBottom)) {
+    failures.push(`mobile Trades button top ${mobileNav.tradesTop} is above header bottom ${mobileNav.headerBottom}`);
+  }
+  if (parseFloat(mobileNav.navPaddingTop) < 16) {
+    failures.push(`mobile drawer top padding ${mobileNav.navPaddingTop} is under 16px`);
+  }
+  if (mobileNav.ctaText !== "Request a Call Back") failures.push(`mobile drawer CTA text mismatch: ${mobileNav.ctaText}`);
+  if (mobileNav.ctaColor !== "rgb(255, 255, 255)") failures.push(`mobile drawer CTA color ${mobileNav.ctaColor} is not #ffffff`);
+  {
+    const fg = parseRgb(mobileNav.ctaColor);
+    const bg = parseRgb(mobileNav.ctaBackground);
+    const ratio = fg && bg ? contrastRgb(fg, bg) : 0;
+    if (ratio < 5.5) failures.push(`mobile drawer CTA contrast ${ratio.toFixed(2)} < 5.5`);
+  }
   await page.screenshot({ path: path.join(ARTIFACTS, "trades_dropdown_390.png") });
   if (consoleErrors.length) failures.push(`nav QA console: ${consoleErrors.join(" | ")}`);
   await page.close();
