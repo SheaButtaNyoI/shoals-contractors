@@ -60,6 +60,8 @@
   var scrollSeen = {};
   var formStarted = {};
   var fieldTouched = {};
+  var videoPlaySeen = {};
+  var videoCompleteSeen = {};
   var providersRequested = false;
   var clarityTagsApplied = false;
 
@@ -623,6 +625,33 @@
     });
   }
 
+  function videoPlacement(video) {
+    if (video && video.closest && video.closest("#how-it-works, .video-section")) return "how-it-works";
+    return pageKey();
+  }
+
+  function bindVideoAnalytics() {
+    document.querySelectorAll("video[data-video-id]").forEach(function (video) {
+      var videoId = video.getAttribute("data-video-id") || "unknown";
+      video.addEventListener("play", function () {
+        if (videoPlaySeen[videoId]) return;
+        videoPlaySeen[videoId] = true;
+        dispatch("video_play", {
+          video: videoId,
+          placement: videoPlacement(video)
+        });
+      });
+      video.addEventListener("ended", function () {
+        if (videoCompleteSeen[videoId]) return;
+        videoCompleteSeen[videoId] = true;
+        dispatch("video_complete", {
+          video: videoId,
+          placement: videoPlacement(video)
+        });
+      });
+    });
+  }
+
   function maybeTrackLanding() {
     try {
       if (sessionStorage.getItem(LANDING_FLAG) === "1") return;
@@ -747,5 +776,8 @@
   document.addEventListener("input", onFormFocus, true);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", stampForms);
+    document.addEventListener("DOMContentLoaded", bindVideoAnalytics);
+  } else {
+    bindVideoAnalytics();
   }
 })();

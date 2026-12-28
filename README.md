@@ -100,6 +100,8 @@ Funnel events use `snake_case` names and never include names, phone numbers, ema
 - `faq_toggle` — FAQ `<details>` opened (`placement`)
 - `form_start` / `form_field_interact` — first form engagement and non-PII field names only (`placement`)
 - `form_submit_attempt` / `form_submit_success` / `form_submit_error` — callback form lifecycle (`placement`); GA4 also receives `generate_lead` on success when GA4 is active
+- `video_play` — first play of the homepage overview video, once per page load (`video`: `shoals-overview`, `placement`: `how-it-works`)
+- `video_complete` — homepage overview video reaches the end, once per page load (`video`: `shoals-overview`, `placement`: `how-it-works`)
 
 Existing GoatCounter path events remain in place:
 

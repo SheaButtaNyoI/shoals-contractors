@@ -61,10 +61,11 @@ const GA4_SCRIPT = "googletagmanager.com/gtag/js?id=G-RR1FZL7L38";
 const CLARITY_SCRIPT = "clarity.ms/tag/zzuglaebj2";
 const META_HOST = "connect.facebook.net";
 
-async function stubOptionalAnalytics(page, hits) {
+async function stubOptionalAnalytics(page, hits, mediaHits) {
   await page.setRequestInterception(true);
   page.on("request", (req) => {
     const url = req.url();
+    if (mediaHits && /\.mp4(\?|$)/i.test(url)) mediaHits.push(url);
     if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) {
       hits.push(url);
       req.respond({
@@ -150,7 +151,8 @@ for (const vp of VIEWPORTS) {
   await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
   const consoleErrors = [];
   const optionalAnalyticsHits = [];
-  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  const mediaHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits, mediaHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -159,6 +161,7 @@ for (const vp of VIEWPORTS) {
   for (const route of PAGES) {
     consoleErrors.length = 0;
     optionalAnalyticsHits.length = 0;
+    mediaHits.length = 0;
     const url = BASE + route;
     const resp = await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
     if (!resp || ![200, 304].includes(resp.status())) failures.push(`${vp.name} ${route} HTTP ${resp && resp.status()}`);
@@ -215,7 +218,7 @@ for (const vp of VIEWPORTS) {
       const blockedBrand = ["project", "crewai"].join("");
       const blockedBrandSpaced = ["project", "crew"].join(" ");
       const contrastSamples = [];
-      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink].filter(Boolean);
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink, document.querySelector("#how-it-works .kicker"), document.querySelector("#how-it-works h2"), document.querySelector("#how-it-works .video-copy p"), document.querySelector(".video-play-badge")].filter(Boolean);
       for (const el of nodes) {
         const style = getComputedStyle(el);
         let bgEl = el;
@@ -309,6 +312,35 @@ for (const vp of VIEWPORTS) {
       }
       if (metrics.consentVersion !== "2026-12-22-v2") failures.push(`${vp.name} home consent_version not stamped`);
       if (!metrics.pageUrl.includes(route === "/" ? "/" : route)) failures.push(`${vp.name} home page_url not stamped`);
+      const videoMeta = await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        const video = section && section.querySelector("video.overview-video");
+        const button = section && section.querySelector("button.video-play-btn");
+        const trades = document.querySelector("#trades");
+        return {
+          present: Boolean(section),
+          afterTrades: Boolean(trades && section && trades.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING),
+          preload: video ? video.getAttribute("preload") : "",
+          poster: video ? video.getAttribute("poster") : "",
+          videoId: video ? video.getAttribute("data-video-id") : "",
+          autoplay: video ? video.hasAttribute("autoplay") : true,
+          source: video ? (video.querySelector("source") && video.querySelector("source").getAttribute("src")) : "",
+          buttonLabel: button ? button.getAttribute("aria-label") : "",
+          heading: section && section.querySelector("h2") ? section.querySelector("h2").textContent.trim() : "",
+        };
+      });
+      if (!videoMeta.present) failures.push(`${vp.name} home missing #how-it-works`);
+      if (!videoMeta.afterTrades) failures.push(`${vp.name} home #how-it-works is not below the trade cards`);
+      if (videoMeta.preload !== "none") failures.push(`${vp.name} home overview video preload must be none`);
+      if (videoMeta.poster !== "assets/media/shoals-overview-poster.jpg") failures.push(`${vp.name} home overview poster mismatch`);
+      if (videoMeta.videoId !== "shoals-overview") failures.push(`${vp.name} home overview video id mismatch`);
+      if (videoMeta.autoplay) failures.push(`${vp.name} home overview video must not autoplay`);
+      if (videoMeta.source !== "assets/media/shoals-overview-720p.mp4") failures.push(`${vp.name} home overview video source mismatch`);
+      if (videoMeta.buttonLabel !== "Play 65-second Shoals Contractors overview video") {
+        failures.push(`${vp.name} home play button aria-label mismatch`);
+      }
+      if (videoMeta.heading !== "How Shoals Contractors works") failures.push(`${vp.name} home video heading mismatch`);
+      if (mediaHits.length) failures.push(`${vp.name} home loaded .mp4 before interaction: ${mediaHits.join(", ")}`);
     }
     if (TRADE_ROUTES[route]) {
       const expected = TRADE_ROUTES[route];
@@ -354,6 +386,44 @@ for (const vp of VIEWPORTS) {
       const slug = route === "/" ? "home" : "septic";
       const file = path.join(ARTIFACTS, `${slug}_${vp.width}_v2.png`);
       await page.screenshot({ path: file, fullPage: false });
+    }
+    if (route === "/" && (vp.width === 1440 || vp.width === 390)) {
+      const frameHeight = vp.width === 1440 ? 1400 : 1680;
+      await page.setViewport({ width: vp.width, height: frameHeight, deviceScaleFactor: 1 });
+      await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        if (section) section.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+      await page.waitForFunction(() => {
+        const section = document.querySelector("#how-it-works");
+        if (!section) return false;
+        const rect = section.getBoundingClientRect();
+        return rect.top >= 0 && rect.top < 180 && rect.height > 200;
+      }, { timeout: 5000 }).catch(() => {});
+      const framed = await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        const card = document.querySelector("#how-it-works .video-card");
+        const heading = document.querySelector("#how-it-works h2");
+        const cta = document.querySelector("#how-it-works .video-cta a");
+        const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+        const cardRect = card ? card.getBoundingClientRect() : null;
+        return {
+          overflow,
+          heading: heading ? heading.textContent.trim() : "",
+          cta: cta ? cta.textContent.trim() : "",
+          cardWidth: cardRect ? Math.round(cardRect.width) : 0,
+          cardVisible: Boolean(cardRect && cardRect.bottom > 0 && cardRect.top < window.innerHeight),
+        };
+      });
+      if (framed.overflow > 1) failures.push(`${vp.name} framed #how-it-works horizontal overflow ${framed.overflow}px`);
+      if (framed.heading !== "How Shoals Contractors works") failures.push(`${vp.name} framed #how-it-works heading missing`);
+      if (framed.cta !== "Request a call back") failures.push(`${vp.name} framed #how-it-works CTA missing`);
+      if (!framed.cardVisible) failures.push(`${vp.name} framed #how-it-works video card not visible`);
+      if (vp.width === 1440 && framed.cardWidth > 340) failures.push(`${vp.name} desktop video card wider than 340px: ${framed.cardWidth}`);
+      if (vp.width === 390 && framed.cardWidth > 320) failures.push(`${vp.name} mobile video card wider than 320px: ${framed.cardWidth}`);
+      const file = path.join(ARTIFACTS, `how_it_works_${vp.width}.png`);
+      await page.screenshot({ path: file, fullPage: false });
+      await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
     }
   }
   await page.close();
@@ -649,6 +719,89 @@ for (const vp of VIEWPORTS) {
   await page.close();
 }
 
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const mediaHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits, mediaHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.evaluateOnNewDocument(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector("#how-it-works .video-play-btn", { timeout: 5000 });
+  if (mediaHits.length) failures.push(`overview video requested .mp4 on initial load: ${mediaHits.join(", ")}`);
+  const beforePlay = await page.evaluate(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const video = document.querySelector("#how-it-works video.overview-video");
+    return {
+      hidden: button ? button.hidden || getComputedStyle(button).display === "none" : true,
+      paused: video ? video.paused : true,
+      preload: video ? video.getAttribute("preload") : "",
+    };
+  });
+  if (beforePlay.hidden) failures.push("overview play overlay should be visible before click");
+  if (!beforePlay.paused) failures.push("overview video should be paused before click");
+  if (beforePlay.preload !== "none") failures.push("overview video preload must stay none");
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
+  await page.click("#how-it-works .video-play-btn");
+  await page.waitForFunction(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const hidden = !button || button.hidden || getComputedStyle(button).display === "none";
+    const played = (window.__gcEvents || []).some((item) => item && item.path === "video_play");
+    return hidden && played;
+  }, { timeout: 8000 }).catch(() => {});
+  const afterPlay = await page.evaluate(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const video = document.querySelector("#how-it-works video.overview-video");
+    const events = window.__gcEvents || [];
+    return {
+      hidden: !button || button.hidden || getComputedStyle(button).display === "none",
+      paused: video ? video.paused : true,
+      events,
+    };
+  });
+  if (!afterPlay.hidden) failures.push("clicking the overview play button must hide the overlay");
+  const playEvent = afterPlay.events.find((item) => item && item.path === "video_play");
+  if (!playEvent) failures.push(`video_play event missing after click: ${JSON.stringify(afterPlay.events)}`);
+  if (playEvent && (!/video=shoals-overview/.test(playEvent.title || "") || !/placement=how-it-works/.test(playEvent.title || ""))) {
+    failures.push(`video_play payload mismatch: ${playEvent && playEvent.title}`);
+  }
+  const playBlob = JSON.stringify(afterPlay.events).toLowerCase();
+  if (playBlob.includes("info@") || playBlob.includes("256588") || playBlob.includes("tel:")) {
+    failures.push("video_play payload must not include phone numbers or email addresses");
+  }
+  await page.evaluate(() => {
+    const video = document.querySelector("#how-it-works video.overview-video");
+    if (video) video.dispatchEvent(new Event("ended"));
+  });
+  const afterEnded = await page.evaluate(() => window.__gcEvents || []);
+  const completeEvent = afterEnded.find((item) => item && item.path === "video_complete");
+  if (!completeEvent) failures.push(`video_complete event missing after ended: ${JSON.stringify(afterEnded)}`);
+  if (completeEvent && (!/video=shoals-overview/.test(completeEvent.title || "") || !/placement=how-it-works/.test(completeEvent.title || ""))) {
+    failures.push(`video_complete payload mismatch: ${completeEvent && completeEvent.title}`);
+  }
+  if (consoleErrors.length) failures.push(`overview video QA console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
 await browser.close();
 
 const pairs = [
@@ -661,6 +814,8 @@ const pairs = [
   ["#3D4A54", "#FFFFFF"],
   ["#E8E2D6", "#15232E"],
   ["#E8C9A8", "#15232E"],
+  ["#FFFFFF", "#15232E"],
+  ["#8B3A16", "#F8F7F4"],
 ];
 for (const [fg, bg] of pairs) {
   const ratio = contrast(fg, bg);
@@ -673,4 +828,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("BROWSER QA PASS");
-console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png");
+console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png, how_it_works_1440.png, how_it_works_390.png");

@@ -216,10 +216,12 @@ class LinkParser(HTMLParser):
         attrs = dict(attrs)
         if tag == "a" and "href" in attrs:
             self.links.append(attrs["href"])
-        if tag in {"link", "script", "img"}:
+        if tag in {"link", "script", "img", "source"}:
             for key in ("href", "src"):
                 if key in attrs:
                     self.links.append(attrs[key])
+        if tag == "video" and "poster" in attrs:
+            self.links.append(attrs["poster"])
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self._in_ld = True
             self._ld_chunks = []
@@ -320,10 +322,29 @@ def main() -> int:
         ROOT / "assets" / "js" / "site.js",
         ROOT / "assets" / "js" / "analytics.js",
         OG_CARD,
+        ROOT / "assets" / "media" / "shoals-overview-720p.mp4",
+        ROOT / "assets" / "media" / "shoals-overview-poster.jpg",
     ]
     for path in required_files + HTML_PAGES:
         if not path.exists():
             fail(errors, f"missing file: {path.relative_to(ROOT)}")
+
+    overview_mp4 = ROOT / "assets" / "media" / "shoals-overview-720p.mp4"
+    overview_poster = ROOT / "assets" / "media" / "shoals-overview-poster.jpg"
+    if overview_mp4.exists():
+        mp4_size = overview_mp4.stat().st_size
+        if mp4_size >= 25 * 1024 * 1024:
+            fail(errors, f"assets/media/shoals-overview-720p.mp4 must be < 25 MB, got {mp4_size} bytes")
+        mp4_head = overview_mp4.read_bytes()[:12]
+        if mp4_head[4:8] != b"ftyp":
+            fail(errors, "assets/media/shoals-overview-720p.mp4 must be an MP4 file")
+    if overview_poster.exists():
+        poster_size = overview_poster.stat().st_size
+        if poster_size >= 150 * 1024:
+            fail(errors, f"assets/media/shoals-overview-poster.jpg must be < 150 KB, got {poster_size} bytes")
+        poster_bytes = overview_poster.read_bytes()
+        if poster_bytes[:2] != b"\xff\xd8":
+            fail(errors, "assets/media/shoals-overview-poster.jpg must be a JPEG file")
 
     if not (ROOT / "CNAME").exists():
         fail(errors, "CNAME must exist at repo root")
@@ -435,6 +456,8 @@ def main() -> int:
         "form_submit_success",
         "form_submit_error",
         "generate_lead",
+        "video_play",
+        "video_complete",
     ):
         if event_name not in analytics_js:
             fail(errors, f"analytics.js missing funnel event {event_name}")
@@ -448,6 +471,14 @@ def main() -> int:
         fail(errors, "analytics.js funnel events must send a placement parameter")
     if re.search(r'dispatch\([^)]*location:', analytics_js):
         fail(errors, "analytics.js must not send location as a funnel event parameter")
+    if "video[data-video-id]" not in analytics_js:
+        fail(errors, "analytics.js must listen for play and ended on video[data-video-id]")
+    if "data-video-id" not in analytics_js or "video:" not in analytics_js:
+        fail(errors, "analytics.js must send the data-video-id value on overview video events")
+    if "how-it-works" not in analytics_js:
+        fail(errors, "analytics.js must send placement=how-it-works on overview video events")
+    if "bindOverviewVideo" not in site_js or "video.play()" not in site_js:
+        fail(errors, "site.js must wire the click-to-play overview video button")
     if "shoalsAnalytics.trackForm" not in site_js:
         fail(errors, "site.js must report valid form submissions to analytics.js")
     if "trackFormSuccess" not in site_js or "trackFormError" not in site_js:
@@ -518,6 +549,38 @@ def main() -> int:
     for town_id in ("florence", "muscle-shoals", "killen", "tuscumbia", "sheffield", "rogersville"):
         if f'id="{town_id}"' not in home:
             fail(errors, f"home page missing town anchor #{town_id}")
+    trades_at = home.find('id="trades"')
+    how_at = home.find('id="how-it-works"')
+    matching_at = home.find('id="how-matching-works"')
+    if trades_at == -1 or how_at == -1 or how_at < trades_at:
+        fail(errors, "home page #how-it-works video section must sit below the trade cards")
+    if matching_at == -1 or matching_at < how_at:
+        fail(errors, "home page must keep the existing how-matching-works steps after the video section")
+    how_section = home[how_at : matching_at if matching_at != -1 else how_at + 2500]
+    for needle in (
+        'class="section video-section"',
+        'preload="none"',
+        'playsinline',
+        'poster="assets/media/shoals-overview-poster.jpg"',
+        'data-video-id="shoals-overview"',
+        'src="assets/media/shoals-overview-720p.mp4"',
+        'class="video-play-btn"',
+        'aria-label="Play 65-second Shoals Contractors overview video"',
+        "Watch · 1:05",
+        "65-SECOND OVERVIEW",
+        "How Shoals Contractors works",
+        "Pick your trade or request a callback in under a minute.",
+        "Your request goes straight to an independent local contractor serving the Shoals.",
+        "Verify their Alabama license and insurance and decide with zero obligation.",
+        'href="#callback"',
+        "Request a call back",
+    ):
+        if needle not in how_section:
+            fail(errors, f"home page #how-it-works missing {needle}")
+    if "autoplay" in how_section.lower():
+        fail(errors, "home page overview video must not autoplay")
+    if home.count('id="how-it-works"') != 1:
+        fail(errors, "home page must contain exactly one #how-it-works section")
 
     septic = (ROOT / "septic" / "index.html").read_text(encoding="utf-8")
     if f"<h1>{SEPTIC_H1}</h1>" not in septic:
@@ -802,6 +865,13 @@ def main() -> int:
         fail(errors, "site.js must close the mobile menu on Escape")
     if "at least 10 digits" not in site_js:
         fail(errors, "site.js must validate phone numbers with at least 10 digits")
+    if "prefers-reduced-motion" not in css:
+        fail(errors, "CSS must respect prefers-reduced-motion")
+    if ".video-play-btn" not in css or ".video-card" not in css:
+        fail(errors, "CSS must style the overview video card and play button")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if "`video_play`" not in readme or "`video_complete`" not in readme:
+        fail(errors, "README.md must document video_play and video_complete events")
 
     if errors:
         print("QA FAIL")
