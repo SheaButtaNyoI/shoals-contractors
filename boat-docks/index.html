@@ -28,7 +28,38 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Source+Sans+3:wght@400;600;700&display=swap">
   </noscript>
   <link rel="stylesheet" href="../assets/css/site.css">
+  <script>
+    window.goatcounter = window.goatcounter || {};
+    window.goatcounter.referrer = function () {
+      function clean(value) {
+        var text = String(value || "").trim().toLowerCase();
+        if (!text) return "";
+        if (text.indexOf("@") !== -1) return "";
+        var digits = text.replace(/\D/g, "");
+        if (digits.length >= 10 && digits.length >= text.replace(/\s/g, "").length - 2) return "";
+        return text.replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+      }
+      try {
+        var params = new URLSearchParams(location.search || "");
+        var source = clean(params.get("utm_source"));
+        var medium = clean(params.get("utm_medium"));
+        var campaign = clean(params.get("utm_campaign"));
+        var ref = clean(params.get("ref"));
+        var parts = [];
+        if (source || medium || campaign) {
+          parts.push("utm:" + (source || "-") + "/" + (medium || "-") + "/" + (campaign || "-"));
+        }
+        if (ref) parts.push("ref:" + ref);
+        var packed = parts.join(" ").slice(0, 120);
+        if (packed) return packed;
+      } catch (err) {}
+      return document.referrer || "";
+    };
+  </script>
   <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+  <noscript>
+    <img src="https://shoalscontractors.goatcounter.com/count?p=%2Fboat-docks%2F&amp;t=Boat%20Docks%2C%20Boathouses%20%26%20Lifts%20%7C%20Wilson%2C%20Pickwick%20%26%20Wheeler%20Lakes%20AL" width="1" height="1" style="position:absolute;left:-9999px" alt="">
+  </noscript>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -36,10 +37,64 @@ REFERRAL_SUBLINE = (
 )
 HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Counties"
 SEPTIC_H1 = "Septic Pumping & Service Referrals in Lauderdale & Colbert Counties"
+GOATCOUNTER_COUNT = "https://shoalscontractors.goatcounter.com/count"
 GOATCOUNTER_SCRIPT = (
     '  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" '
     'async src="https://gc.zgo.at/count.js"></script>'
 )
+GOATCOUNTER_CONFIG = """  <script>
+    window.goatcounter = window.goatcounter || {};
+    window.goatcounter.referrer = function () {
+      function clean(value) {
+        var text = String(value || "").trim().toLowerCase();
+        if (!text) return "";
+        if (text.indexOf("@") !== -1) return "";
+        var digits = text.replace(/\\D/g, "");
+        if (digits.length >= 10 && digits.length >= text.replace(/\\s/g, "").length - 2) return "";
+        return text.replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+      }
+      try {
+        var params = new URLSearchParams(location.search || "");
+        var source = clean(params.get("utm_source"));
+        var medium = clean(params.get("utm_medium"));
+        var campaign = clean(params.get("utm_campaign"));
+        var ref = clean(params.get("ref"));
+        var parts = [];
+        if (source || medium || campaign) {
+          parts.push("utm:" + (source || "-") + "/" + (medium || "-") + "/" + (campaign || "-"));
+        }
+        if (ref) parts.push("ref:" + ref);
+        var packed = parts.join(" ").slice(0, 120);
+        if (packed) return packed;
+      } catch (err) {}
+      return document.referrer || "";
+    };
+  </script>"""
+
+
+def goatcounter_block(path: str, title: str) -> str:
+    pixel_path = quote(path, safe="")
+    pixel_title = quote(title, safe="")
+    return (
+        f"{GOATCOUNTER_CONFIG}\n"
+        f"{GOATCOUNTER_SCRIPT}\n"
+        "  <noscript>\n"
+        f'    <img src="{GOATCOUNTER_COUNT}?p={pixel_path}&amp;t={pixel_title}" '
+        'width="1" height="1" style="position:absolute;left:-9999px" alt="">\n'
+        "  </noscript>"
+    )
+
+
+def goatcounter_path(canonical: str, *, not_found: bool = False) -> str:
+    if not_found:
+        return "/404.html"
+    if canonical.rstrip("/") == "https://shoalscontractors.com":
+        return "/"
+    prefix = "https://shoalscontractors.com"
+    if canonical.startswith(prefix):
+        path = canonical[len(prefix) :] or "/"
+        return path if path.startswith("/") else "/" + path
+    return "/"
 CONSENT_VERSION = "2026-12-22-v2"
 CONTACT_EMAIL = "info@shoalscontractors.com"
 FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61598329942633"
@@ -900,7 +955,7 @@ def page_shell(
   <title>{esc(title)}</title>
   <meta name="description" content="{esc(meta)}">
 {canonical_tag}{social}{assets}
-{GOATCOUNTER_SCRIPT}
+{goatcounter_block(goatcounter_path(canonical, not_found=not indexable), title)}
   <script type="application/ld+json">
 {schema}
   </script>
@@ -965,7 +1020,7 @@ def build_home() -> None:
         <p class="lede">Need a mobile home set, a dock repaired, a septic tank pumped, a well pump fixed, or bats out of the attic? Pick the service below. Calling or sending the form is free, and your request goes to an independent local contractor who does that kind of work.</p>
       </div>
     </section>
-    <section class="section" id="trades">
+    <section class="section" id="services">
       <div class="wrap">
         <h2>Choose a service</h2>
         <div class="card-grid five">

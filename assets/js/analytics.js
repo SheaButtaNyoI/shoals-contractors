@@ -61,7 +61,11 @@
   var formStarted = {};
   var fieldTouched = {};
   var videoPlaySeen = {};
+  var videoProgressSeen = {};
   var videoCompleteSeen = {};
+  var sectionSeen = {};
+  var notFoundSeen = false;
+  var formErrorSeen = {};
   var providersRequested = false;
   var clarityTagsApplied = false;
 
@@ -309,20 +313,29 @@
     var tries = 0;
     flushTimer = window.setInterval(function () {
       tries += 1;
-      if (flushPending() || tries >= 40) {
+      if (flushPending() || tries >= 50) {
         window.clearInterval(flushTimer);
         flushTimer = 0;
-        if (tries >= 40) pending.length = 0;
+        if (tries >= 50) pending.length = 0;
       }
-    }, 250);
+    }, 100);
   }
 
-  function count(path, title) {
+  function eventPath(path) {
+    return String(path || "")
+      .replace(/^\/+/, "")
+      .replace(/\/{2,}/g, "/")
+      .slice(0, 120) || "unknown";
+  }
+
+  function count(path, title, options) {
+    var opts = options || {};
     var payload = {
-      path: path,
-      title: title,
+      path: eventPath(path),
+      title: String(title || path || "event").slice(0, 180),
       event: true
     };
+    if (opts.noSession) payload.no_session = true;
     try {
       var gc = window.goatcounter;
       if (gc && typeof gc.count === "function") {
@@ -349,7 +362,6 @@
   function dispatch(name, params, options) {
     var clean = cleanParams(params);
     var opts = options || {};
-    count(name, titleFor(name, clean));
     try {
       if (typeof window.gtag === "function") {
         window.gtag("event", name, clean);
@@ -369,15 +381,27 @@
     } catch (err) {}
   }
 
+  function formEventTrade(form) {
+    var trade = formTrade(form);
+    if (!trade || trade === "general" || trade === "unknown") {
+      return pageKey() === "home" ? "home" : pageKey();
+    }
+    return trade;
+  }
+
   function trackPhone(link) {
     var page = pageKey();
     var place = placementFor(link);
     var service = serviceFromTel(link.getAttribute("href")) || (document.body && document.body.getAttribute("data-trade")) || "";
     if (service === "general") service = "";
-    var path = "click/phone/" + page + "/" + place + (service ? "/" + service : "");
-    count(path, "Phone click: " + page + " / " + place + (service ? " / " + service : ""));
+    var trade = service || page;
+    count(
+      "phone-click/" + trade,
+      "Phone click: " + trade + " / " + place,
+      { noSession: true }
+    );
     dispatch("phone_call_click", {
-      trade: service || page,
+      trade: trade,
       placement: place
     }, { metaEvent: "Contact" });
   }
@@ -385,38 +409,29 @@
   function trackEmail(link) {
     var page = pageKey();
     var place = placementFor(link);
-    count("click/email/" + page + "/" + place, "Email click: " + page + " / " + place);
+    count("email-click/" + page, "Email click: " + page + " / " + place, { noSession: true });
   }
 
   function trackCta(link, label) {
-    var page = pageKey();
     var place = placementFor(link);
-    var cta = slug(label);
-    count("click/cta/" + page + "/" + cta + "/" + place, "CTA click: " + page + " / " + cta + " / " + place);
+    count("cta-click/" + place, "CTA click: " + slug(label) + " / " + place, { noSession: true });
   }
 
   function trackService(service, place) {
-    var page = pageKey();
-    count(
-      "click/service/" + service,
-      "Service click: " + service + " from " + page + " / " + place
-    );
+    count("trade-card-click/" + service, "Trade card click: " + service + " / " + place, { noSession: true });
     dispatch("trade_card_click", { trade: service, placement: place });
   }
 
   function trackNav(target, place) {
-    var page = pageKey();
-    count("click/nav/" + place + "/" + target, "Nav click: " + page + " / " + place + " / " + target);
+    count("nav-click/" + slug(target), "Nav click: " + slug(target) + " / " + place, { noSession: true });
   }
 
   function trackTown(town) {
-    var page = pageKey();
-    count("click/town/" + town, "Town click: " + town + " from " + page);
+    count("nav-click/" + slug(town), "Town click: " + town + " from " + pageKey(), { noSession: true });
   }
 
   function trackOutbound(host) {
-    var page = pageKey();
-    count("click/outbound/" + slug(host), "Outbound click: " + host + " from " + page);
+    count("outbound-click/" + slug(host), "Outbound click: " + host + " from " + pageKey(), { noSession: true });
   }
 
   function formName(form) {
@@ -437,15 +452,8 @@
 
   function trackForm(form) {
     if (!form) return;
-    var name = formName(form);
-    var service = "";
-    try {
-      if (form.elements && form.elements.service && form.elements.service.value) {
-        service = slug(form.elements.service.value);
-      }
-    } catch (err) {}
-    var path = "form/submit/" + name + (service && service !== "unknown" ? "/" + service : "");
-    count(path, "Form submit: " + name + (service && service !== "unknown" ? " / " + service : ""));
+    var trade = formEventTrade(form);
+    count("form-submit/" + trade, "Form submit: " + trade, { noSession: true });
   }
 
   function trackFormAttempt(form) {
@@ -463,6 +471,31 @@
     }, { ga4Lead: true, metaEvent: "Lead" });
   }
 
+  function invalidFieldSummary(form) {
+    var names = [];
+    Array.prototype.forEach.call((form && form.elements) || [], function (el) {
+      if (!el || el.disabled || el.type === "hidden" || el.name === "_gotcha") return;
+      if (el.validity && el.validity.valid === false) {
+        var fieldName = el.getAttribute("name") || "field";
+        if (names.indexOf(fieldName) === -1) names.push(fieldName);
+      }
+    });
+    return names;
+  }
+
+  function trackValidationError(form, detail) {
+    if (!form) return;
+    var trade = formEventTrade(form);
+    var key = formKey(form);
+    var now = Date.now();
+    if (formErrorSeen[key] && now - formErrorSeen[key] < 400) return;
+    formErrorSeen[key] = now;
+    var names = invalidFieldSummary(form);
+    var countInvalid = detail && detail.validation_errors != null ? Number(detail.validation_errors) : names.length;
+    var title = "Form validation error: " + trade + " / fields=" + (names.join(",") || "unknown") + " / count=" + String(countInvalid || names.length || 1);
+    count("form-validation-error/" + trade, title, { noSession: true });
+  }
+
   function trackFormError(form, detail) {
     var payload = {
       trade: formTrade(form),
@@ -471,6 +504,9 @@
     if (detail && detail.status) payload.http_status = String(detail.status);
     if (detail && detail.validation_errors != null) payload.validation_errors = String(detail.validation_errors);
     dispatch("form_submit_error", payload);
+    if (!detail || detail.validation_errors != null || !detail.status) {
+      trackValidationError(form, detail);
+    }
   }
 
   function isOutbound(link) {
@@ -588,6 +624,10 @@
     [25, 50, 75, 90].forEach(function (mark) {
       if (pct >= mark && !scrollSeen[mark]) {
         scrollSeen[mark] = true;
+        count(
+          "scroll-depth/" + pageKey() + "/" + mark,
+          "Scroll depth: " + pageKey() + " / " + mark
+        );
         dispatch("scroll_depth", { percent: String(mark), placement: pageKey() });
       }
     });
@@ -611,6 +651,7 @@
     var key = formKey(form);
     if (!formStarted[key]) {
       formStarted[key] = true;
+      count("form-start/" + formEventTrade(form), "Form start: " + formEventTrade(form));
       dispatch("form_start", { trade: formTrade(form), placement: pageKey() });
     }
     var fieldName = field.getAttribute("name") || "";
@@ -636,20 +677,64 @@
       video.addEventListener("play", function () {
         if (videoPlaySeen[videoId]) return;
         videoPlaySeen[videoId] = true;
+        count("video-play/" + videoId, "Video play: " + videoId + " / " + videoPlacement(video));
         dispatch("video_play", {
           video: videoId,
           placement: videoPlacement(video)
         });
       });
+      video.addEventListener("timeupdate", function () {
+        if (videoProgressSeen[videoId]) return;
+        var duration = Number(video.duration || 0);
+        if (!duration || duration === Infinity) return;
+        if ((Number(video.currentTime || 0) / duration) < 0.5) return;
+        videoProgressSeen[videoId] = true;
+        count("video-progress-50/" + videoId, "Video progress 50: " + videoId + " / " + videoPlacement(video));
+      });
       video.addEventListener("ended", function () {
         if (videoCompleteSeen[videoId]) return;
         videoCompleteSeen[videoId] = true;
+        count("video-complete/" + videoId, "Video complete: " + videoId + " / " + videoPlacement(video));
         dispatch("video_complete", {
           video: videoId,
           placement: videoPlacement(video)
         });
       });
     });
+  }
+
+  function bindSectionViews() {
+    if (typeof window.IntersectionObserver !== "function") return;
+    var ids = ["services", "trades", "how-it-works", "how-matching-works", "service-area", "towns", "callback", "faq"];
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var id = entry.target && entry.target.id;
+        if (!id || sectionSeen[id]) return;
+        sectionSeen[id] = true;
+        count("section-view/" + pageKey() + "/" + id, "Section view: " + pageKey() + " / " + id);
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.2 });
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+  }
+
+  function trackNotFound(force) {
+    if (notFoundSeen && !force) return;
+    if (pageKey() !== "404" && !(document.body && /page not found/i.test(document.title || ""))) return;
+    notFoundSeen = true;
+    var raw = String(location.pathname || "/404.html");
+    var cleaned = slug(raw.replace(/^\/+/, "") || "404");
+    count("404-not-found/" + cleaned, "404 not found: " + cleaned);
+  }
+
+  function onFormInvalid(event) {
+    var field = event.target;
+    if (!field || !field.form || !field.form.classList || !field.form.classList.contains("callback-form")) return;
+    trackValidationError(field.form, { validation_errors: invalidFieldSummary(field.form).length || 1 });
   }
 
   function maybeTrackLanding() {
@@ -759,6 +844,7 @@
     trackFormAttempt: trackFormAttempt,
     trackFormSuccess: trackFormSuccess,
     trackFormError: trackFormError,
+    trackNotFound: trackNotFound,
     stampForms: stampForms,
     attribution: attributionSnapshot,
     pageKey: pageKey
@@ -774,10 +860,16 @@
   document.addEventListener("toggle", onFaqToggle, true);
   document.addEventListener("focusin", onFormFocus, true);
   document.addEventListener("input", onFormFocus, true);
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", stampForms);
-    document.addEventListener("DOMContentLoaded", bindVideoAnalytics);
-  } else {
+  document.addEventListener("invalid", onFormInvalid, true);
+  function bootPageTracking() {
+    stampForms();
     bindVideoAnalytics();
+    bindSectionViews();
+    trackNotFound();
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootPageTracking);
+  } else {
+    bootPageTracking();
   }
 })();

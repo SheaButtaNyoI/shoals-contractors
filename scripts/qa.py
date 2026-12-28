@@ -439,8 +439,29 @@ def main() -> int:
         fail(errors, "analytics.js must send GoatCounter events through goatcounter.count")
     if "event: true" not in analytics_js:
         fail(errors, "analytics.js must mark GoatCounter hits as events")
-    if "click/phone/" not in analytics_js or "form/submit/" not in analytics_js:
+    if "phone-click/" not in analytics_js or "form-submit/" not in analytics_js:
         fail(errors, "analytics.js must record phone clicks and form submissions")
+    for event_name in (
+        "email-click/",
+        "trade-card-click/",
+        "nav-click/",
+        "cta-click/",
+        "form-start/",
+        "form-validation-error/",
+        "outbound-click/",
+        "scroll-depth/",
+        "section-view/",
+        "video-play/",
+        "video-progress-50/",
+        "video-complete/",
+        "404-not-found/",
+        "no_session",
+        "IntersectionObserver",
+    ):
+        if event_name not in analytics_js:
+            fail(errors, f"analytics.js missing GoatCounter capability {event_name}")
+    if "data-goatcounter-click" in analytics_js:
+        fail(errors, "analytics.js must not also bind data-goatcounter-click")
     for event_name in (
         "attribution_landing",
         "scroll_depth",
@@ -549,7 +570,7 @@ def main() -> int:
     for town_id in ("florence", "muscle-shoals", "killen", "tuscumbia", "sheffield", "rogersville"):
         if f'id="{town_id}"' not in home:
             fail(errors, f"home page missing town anchor #{town_id}")
-    trades_at = home.find('id="trades"')
+    trades_at = home.find('id="services"')
     how_at = home.find('id="how-it-works"')
     matching_at = home.find('id="how-matching-works"')
     if trades_at == -1 or how_at == -1 or how_at < trades_at:
@@ -598,6 +619,24 @@ def main() -> int:
             fail(errors, f"{rel} must contain zero blocked brand mentions")
         if GOATCOUNTER not in html:
             fail(errors, f"GoatCounter script missing on {page.relative_to(ROOT)}")
+        config_at = html.find("window.goatcounter")
+        referrer_at = html.find("window.goatcounter.referrer")
+        count_at = html.find('src="https://gc.zgo.at/count.js"')
+        pixel_at = html.find("https://shoalscontractors.goatcounter.com/count?p=")
+        if config_at == -1 or referrer_at == -1 or count_at == -1 or not (config_at < referrer_at < count_at):
+            fail(errors, f"{rel} must define the GoatCounter referrer callback before count.js")
+        if "no_onload" in html or "no_events" in html:
+            fail(errors, f"{rel} must not disable GoatCounter onload or events")
+        if "utm_source" not in html or "utm_medium" not in html or "utm_campaign" not in html or "document.referrer" not in html:
+            fail(errors, f"{rel} GoatCounter referrer callback must read campaign params and document.referrer")
+        if pixel_at == -1 or "<noscript>" not in html[max(0, pixel_at - 80) : pixel_at]:
+            fail(errors, f"{rel} missing GoatCounter noscript pixel fallback")
+        if 'width="1" height="1" style="position:absolute;left:-9999px" alt=""' not in html:
+            fail(errors, f"{rel} GoatCounter noscript pixel must be a hidden 1x1 image")
+        if page.name == "404.html" and "p=%2F404.html" not in html:
+            fail(errors, "404.html GoatCounter pixel must use p=/404.html")
+        if "data-goatcounter-click" in html:
+            fail(errors, f"{rel} must not double-bind data-goatcounter-click")
         if "assets/js/analytics.js" not in html:
             fail(errors, f"GoatCounter event script missing on {page.relative_to(ROOT)}")
         if '<main id="main"' not in html or 'tabindex="-1"' not in html[html.find("<main") : html.find("<main") + 80]:
@@ -872,6 +911,27 @@ def main() -> int:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "`video_play`" not in readme or "`video_complete`" not in readme:
         fail(errors, "README.md must document video_play and video_complete events")
+    for needle in (
+        "phone-click/<trade>",
+        "email-click/<page-slug>",
+        "trade-card-click/<trade>",
+        "nav-click/<slug>",
+        "cta-click/<placement>",
+        "form-start/<trade>",
+        "form-submit/<trade>",
+        "form-validation-error/<trade>",
+        "outbound-click/<hostname>",
+        "scroll-depth/<page-slug>",
+        "section-view/<page-slug>",
+        "video-play/shoals-overview",
+        "video-progress-50/shoals-overview",
+        "video-complete/shoals-overview",
+        "404-not-found/<sanitized-path>",
+        "gc.zgo.at/count.js",
+        "noscript",
+    ):
+        if needle not in readme:
+            fail(errors, f"README.md must document GoatCounter capability {needle}")
 
     if errors:
         print("QA FAIL")
