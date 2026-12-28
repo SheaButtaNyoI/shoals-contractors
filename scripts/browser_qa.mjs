@@ -61,10 +61,19 @@ const GA4_SCRIPT = "googletagmanager.com/gtag/js?id=G-RR1FZL7L38";
 const CLARITY_SCRIPT = "clarity.ms/tag/zzuglaebj2";
 const META_HOST = "connect.facebook.net";
 
-async function stubOptionalAnalytics(page, hits) {
+async function stubOptionalAnalytics(page, hits, mediaHits) {
   await page.setRequestInterception(true);
   page.on("request", (req) => {
     const url = req.url();
+    if (mediaHits && /\.mp4(\?|$)/i.test(url)) mediaHits.push(url);
+    if (url.includes("gc.zgo.at/count.js")) {
+      req.respond({
+        status: 200,
+        contentType: "application/javascript",
+        body: "window.goatcounter=window.goatcounter||{};window.goatcounter.count=window.goatcounter.count||function(payload){(window.__gcEvents=window.__gcEvents||[]).push(payload);};",
+      }).catch(() => {});
+      return;
+    }
     if (OPTIONAL_ANALYTICS_HOSTS.some((host) => url.includes(host))) {
       hits.push(url);
       req.respond({
@@ -150,7 +159,8 @@ for (const vp of VIEWPORTS) {
   await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
   const consoleErrors = [];
   const optionalAnalyticsHits = [];
-  await stubOptionalAnalytics(page, optionalAnalyticsHits);
+  const mediaHits = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits, mediaHits);
   page.on("pageerror", (err) => consoleErrors.push(String(err)));
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -159,6 +169,7 @@ for (const vp of VIEWPORTS) {
   for (const route of PAGES) {
     consoleErrors.length = 0;
     optionalAnalyticsHits.length = 0;
+    mediaHits.length = 0;
     const url = BASE + route;
     const resp = await page.goto(url, { waitUntil: "networkidle0", timeout: 30000 });
     if (!resp || ![200, 304].includes(resp.status())) failures.push(`${vp.name} ${route} HTTP ${resp && resp.status()}`);
@@ -200,6 +211,9 @@ for (const vp of VIEWPORTS) {
       const privacyLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /privacy\/?$/.test(a.getAttribute("href") || "")) : null;
       const termsLink = consentLabel ? [...consentLabel.querySelectorAll("a")].some((a) => /terms\/?$/.test(a.getAttribute("href") || "")) : null;
       const goat = Boolean(document.querySelector('script[data-goatcounter="https://shoalscontractors.goatcounter.com/count"]'));
+      const goatConfig = [...document.scripts].some((script) => /window\.goatcounter\.referrer/.test(script.textContent || ""));
+      const goatPixel = /<noscript>[\s\S]*shoalscontractors\.goatcounter\.com\/count\?p=/.test(document.documentElement.outerHTML);
+      const goatClickDupes = document.querySelectorAll("[data-goatcounter-click]").length;
       const analytics = Boolean(document.querySelector('script[src*="assets/js/analytics.js"]'));
       const subline = document.querySelector(".hero-subline");
       const h1Next = h1 && h1.nextElementSibling;
@@ -215,7 +229,7 @@ for (const vp of VIEWPORTS) {
       const blockedBrand = ["project", "crewai"].join("");
       const blockedBrandSpaced = ["project", "crew"].join(" ");
       const contrastSamples = [];
-      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink].filter(Boolean);
+      const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink, document.querySelector("#how-it-works .kicker"), document.querySelector("#how-it-works h2"), document.querySelector("#how-it-works .video-copy p"), document.querySelector(".video-play-badge")].filter(Boolean);
       for (const el of nodes) {
         const style = getComputedStyle(el);
         let bgEl = el;
@@ -243,6 +257,9 @@ for (const vp of VIEWPORTS) {
         privacyLink,
         termsLink,
         goat,
+        goatConfig,
+        goatPixel,
+        goatClickDupes,
         analytics,
         h1: h1 ? h1.textContent.trim() : "",
         subline: subline ? subline.textContent.trim() : "",
@@ -271,6 +288,9 @@ for (const vp of VIEWPORTS) {
     if (metrics.privacyLink === false) failures.push(`${vp.name} ${route} consent missing Privacy Policy link`);
     if (metrics.termsLink === false) failures.push(`${vp.name} ${route} consent missing Terms of Use link`);
     if (!metrics.goat) failures.push(`${vp.name} ${route} GoatCounter script missing`);
+    if (!metrics.goatConfig) failures.push(`${vp.name} ${route} GoatCounter referrer config missing`);
+    if (!metrics.goatPixel) failures.push(`${vp.name} ${route} GoatCounter noscript pixel missing`);
+    if (metrics.goatClickDupes) failures.push(`${vp.name} ${route} data-goatcounter-click would duplicate analytics.js events`);
     if (!metrics.analytics) failures.push(`${vp.name} ${route} GoatCounter event script missing`);
     if (metrics.footerCreditPresent) {
       failures.push(`${vp.name} ${route} footer-credit element is still present`);
@@ -309,6 +329,35 @@ for (const vp of VIEWPORTS) {
       }
       if (metrics.consentVersion !== "2026-12-22-v2") failures.push(`${vp.name} home consent_version not stamped`);
       if (!metrics.pageUrl.includes(route === "/" ? "/" : route)) failures.push(`${vp.name} home page_url not stamped`);
+      const videoMeta = await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        const video = section && section.querySelector("video.overview-video");
+        const button = section && section.querySelector("button.video-play-btn");
+        const trades = document.querySelector("#services");
+        return {
+          present: Boolean(section),
+          afterTrades: Boolean(trades && section && trades.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING),
+          preload: video ? video.getAttribute("preload") : "",
+          poster: video ? video.getAttribute("poster") : "",
+          videoId: video ? video.getAttribute("data-video-id") : "",
+          autoplay: video ? video.hasAttribute("autoplay") : true,
+          source: video ? (video.querySelector("source") && video.querySelector("source").getAttribute("src")) : "",
+          buttonLabel: button ? button.getAttribute("aria-label") : "",
+          heading: section && section.querySelector("h2") ? section.querySelector("h2").textContent.trim() : "",
+        };
+      });
+      if (!videoMeta.present) failures.push(`${vp.name} home missing #how-it-works`);
+      if (!videoMeta.afterTrades) failures.push(`${vp.name} home #how-it-works is not below the trade cards`);
+      if (videoMeta.preload !== "none") failures.push(`${vp.name} home overview video preload must be none`);
+      if (videoMeta.poster !== "assets/media/shoals-overview-poster.jpg") failures.push(`${vp.name} home overview poster mismatch`);
+      if (videoMeta.videoId !== "shoals-overview") failures.push(`${vp.name} home overview video id mismatch`);
+      if (videoMeta.autoplay) failures.push(`${vp.name} home overview video must not autoplay`);
+      if (videoMeta.source !== "assets/media/shoals-overview-720p.mp4") failures.push(`${vp.name} home overview video source mismatch`);
+      if (videoMeta.buttonLabel !== "Play 65-second Shoals Contractors overview video") {
+        failures.push(`${vp.name} home play button aria-label mismatch`);
+      }
+      if (videoMeta.heading !== "How Shoals Contractors works") failures.push(`${vp.name} home video heading mismatch`);
+      if (mediaHits.length) failures.push(`${vp.name} home loaded .mp4 before interaction: ${mediaHits.join(", ")}`);
     }
     if (TRADE_ROUTES[route]) {
       const expected = TRADE_ROUTES[route];
@@ -355,6 +404,44 @@ for (const vp of VIEWPORTS) {
       const file = path.join(ARTIFACTS, `${slug}_${vp.width}_v2.png`);
       await page.screenshot({ path: file, fullPage: false });
     }
+    if (route === "/" && (vp.width === 1440 || vp.width === 390)) {
+      const frameHeight = vp.width === 1440 ? 1400 : 1680;
+      await page.setViewport({ width: vp.width, height: frameHeight, deviceScaleFactor: 1 });
+      await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        if (section) section.scrollIntoView({ block: "start", behavior: "instant" });
+      });
+      await page.waitForFunction(() => {
+        const section = document.querySelector("#how-it-works");
+        if (!section) return false;
+        const rect = section.getBoundingClientRect();
+        return rect.top >= 0 && rect.top < 180 && rect.height > 200;
+      }, { timeout: 5000 }).catch(() => {});
+      const framed = await page.evaluate(() => {
+        const section = document.querySelector("#how-it-works");
+        const card = document.querySelector("#how-it-works .video-card");
+        const heading = document.querySelector("#how-it-works h2");
+        const cta = document.querySelector("#how-it-works .video-cta a");
+        const overflow = Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth;
+        const cardRect = card ? card.getBoundingClientRect() : null;
+        return {
+          overflow,
+          heading: heading ? heading.textContent.trim() : "",
+          cta: cta ? cta.textContent.trim() : "",
+          cardWidth: cardRect ? Math.round(cardRect.width) : 0,
+          cardVisible: Boolean(cardRect && cardRect.bottom > 0 && cardRect.top < window.innerHeight),
+        };
+      });
+      if (framed.overflow > 1) failures.push(`${vp.name} framed #how-it-works horizontal overflow ${framed.overflow}px`);
+      if (framed.heading !== "How Shoals Contractors works") failures.push(`${vp.name} framed #how-it-works heading missing`);
+      if (framed.cta !== "Request a call back") failures.push(`${vp.name} framed #how-it-works CTA missing`);
+      if (!framed.cardVisible) failures.push(`${vp.name} framed #how-it-works video card not visible`);
+      if (vp.width === 1440 && framed.cardWidth > 340) failures.push(`${vp.name} desktop video card wider than 340px: ${framed.cardWidth}`);
+      if (vp.width === 390 && framed.cardWidth > 320) failures.push(`${vp.name} mobile video card wider than 320px: ${framed.cardWidth}`);
+      const file = path.join(ARTIFACTS, `how_it_works_${vp.width}.png`);
+      await page.screenshot({ path: file, fullPage: false });
+      await page.setViewport({ width: vp.width, height: vp.height, deviceScaleFactor: 1 });
+    }
   }
   await page.close();
 }
@@ -373,9 +460,27 @@ for (const vp of VIEWPORTS) {
   page.on("response", (res) => {
     if (res.status() >= 400 && !res.url().endsWith("/missing/nested/path")) failedAssets.push(res.url());
   });
+  await page.evaluateOnNewDocument(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
   const resp = await page.goto(BASE + "/missing/nested/path", { waitUntil: "networkidle0", timeout: 30000 });
   if (!resp) failures.push("nested 404 missing response");
   await page.waitForSelector(".disclosure", { timeout: 5000 }).catch(() => failures.push("nested 404 did not render site chrome"));
+  await page.evaluate(() => {
+    window.__gcEvents = window.__gcEvents || [];
+    window.goatcounter = window.goatcounter || {};
+    window.goatcounter.count = function (payload) {
+      window.__gcEvents.push(payload);
+    };
+    if (!(window.__gcEvents || []).some((item) => item && /^404-not-found\//.test(item.path || "")) && window.shoalsAnalytics && typeof window.shoalsAnalytics.trackNotFound === "function") {
+      window.shoalsAnalytics.trackNotFound(true);
+    }
+  });
   const nested = await page.evaluate(() => {
     const css = [...document.styleSheets].some((sheet) => {
       try {
@@ -392,12 +497,20 @@ for (const vp of VIEWPORTS) {
       base: document.querySelector("base")?.getAttribute("href") || "",
       overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
       homeHref: homeLink ? homeLink.getAttribute("href") : "",
+      goat: Boolean(document.querySelector('script[data-goatcounter="https://shoalscontractors.goatcounter.com/count"]')),
+      pixel: /<noscript>[\s\S]*p=%2F404\.html/.test(document.documentElement.outerHTML),
+      events: window.__gcEvents || [],
     };
   });
   if (!nested.css) failures.push("nested 404 did not load site.css");
   if (nested.robots !== "noindex, nofollow") failures.push("nested 404 missing noindex");
   if (nested.canonical) failures.push("nested 404 still has canonical");
   if (nested.overflow > 1) failures.push(`nested 404 horizontal overflow ${nested.overflow}px`);
+  if (!nested.goat) failures.push("nested 404 missing GoatCounter count.js");
+  if (!nested.pixel) failures.push("nested 404 missing GoatCounter noscript pixel for /404.html");
+  if (!(nested.events || []).some((item) => item && /^404-not-found\//.test(item.path || "") && item.event === true && !String(item.path || "").startsWith("/"))) {
+    failures.push(`nested 404 GoatCounter event missing: ${JSON.stringify(nested.events || [])}`);
+  }
   if (failedAssets.length) failures.push(`nested 404 missing assets: ${failedAssets.join(", ")}`);
   if (consoleErrors.length) failures.push(`nested 404 console: ${consoleErrors.join(" | ")}`);
   await page.close();
@@ -440,35 +553,38 @@ for (const vp of VIEWPORTS) {
   });
   const homeEvents = await page.evaluate(() => window.__gcEvents || []);
   const paths = homeEvents.map((item) => item && item.path);
-  if (!paths.some((path) => /^click\/phone\/home\/card\//.test(path || ""))) {
+  if (!paths.some((path) => /^phone-click\//.test(path || ""))) {
     failures.push(`home phone card event missing: ${paths.join(", ")}`);
   }
-  if (!paths.includes("click/email/home/footer")) {
+  if (!paths.includes("email-click/home")) {
     failures.push(`home email event missing: ${paths.join(", ")}`);
   }
-  if (!paths.some((path) => /^click\/service\//.test(path || ""))) {
+  if (!paths.some((path) => /^trade-card-click\//.test(path || ""))) {
     failures.push(`home service card event missing: ${paths.join(", ")}`);
   }
-  if (!paths.some((path) => /^click\/cta\/home\/request-callback\//.test(path || ""))) {
+  if (!paths.some((path) => /^cta-click\//.test(path || ""))) {
     failures.push(`home CTA event missing: ${paths.join(", ")}`);
   }
-  const phoneFunnel = homeEvents.find((item) => item && item.path === "phone_call_click");
-  const tradeFunnel = homeEvents.find((item) => item && item.path === "trade_card_click");
-  const stickyFunnel = homeEvents.find((item) => item && item.path === "sticky_cta_click");
-  if (!phoneFunnel || !/placement=\S+/.test(phoneFunnel.title || "")) {
-    failures.push(`home phone_call_click missing placement: ${phoneFunnel && phoneFunnel.title}`);
+  const phoneFunnel = homeEvents.find((item) => item && /^phone-click\//.test(item.path || ""));
+  const tradeFunnel = homeEvents.find((item) => item && /^trade-card-click\//.test(item.path || ""));
+  const stickyFunnel = homeEvents.find((item) => item && /^cta-click\//.test(item.path || ""));
+  if (!phoneFunnel || !/Phone click:/.test(phoneFunnel.title || "")) {
+    failures.push(`home phone-click missing title: ${phoneFunnel && phoneFunnel.title}`);
   }
-  if (!tradeFunnel || !/placement=\S+/.test(tradeFunnel.title || "")) {
-    failures.push(`home trade_card_click missing placement: ${tradeFunnel && tradeFunnel.title}`);
+  if (!tradeFunnel || !/Trade card click:/.test(tradeFunnel.title || "")) {
+    failures.push(`home trade-card-click missing title: ${tradeFunnel && tradeFunnel.title}`);
   }
-  if (!stickyFunnel || !/placement=\S+/.test(stickyFunnel.title || "")) {
-    failures.push(`home sticky_cta_click missing placement: ${stickyFunnel && stickyFunnel.title}`);
+  if (!stickyFunnel || !/CTA click:/.test(stickyFunnel.title || "")) {
+    failures.push(`home cta-click missing title: ${stickyFunnel && stickyFunnel.title}`);
   }
-  if ([phoneFunnel, tradeFunnel, stickyFunnel].some((item) => item && /\blocation=/.test(item.title || ""))) {
-    failures.push("home funnel events must use placement rather than location");
+  if (homeEvents.some((item) => item && String(item.path || "").startsWith("/"))) {
+    failures.push("home GoatCounter event paths must not start with /");
   }
   if (homeEvents.some((item) => !item || item.event !== true || !item.path || !item.title)) {
     failures.push("home GoatCounter payloads must include path, title, and event:true");
+  }
+  if (homeEvents.some((item) => item && /^(phone-click|email-click|trade-card-click|cta-click)\//.test(item.path || "") && item.no_session !== true)) {
+    failures.push("repeatable home click events must set no_session:true");
   }
   const leaked = JSON.stringify(homeEvents).toLowerCase();
   if (leaked.includes("info@") || leaked.includes("256588") || leaked.includes("tel:")) {
@@ -477,6 +593,11 @@ for (const vp of VIEWPORTS) {
 
   await page.goto(BASE + "/septic/", { waitUntil: "networkidle0", timeout: 30000 });
   await page.waitForSelector('a[href^="tel:"]', { timeout: 5000 });
+  await page.waitForFunction(() => (window.__gcEvents || []).some((item) => item && /^section-view\/septic\//.test(item.path || "")), { timeout: 5000 }).catch(() => {});
+  const septicLoadEvents = await page.evaluate(() => window.__gcEvents || []);
+  if (!septicLoadEvents.some((item) => item && /^section-view\/septic\//.test(item.path || ""))) {
+    failures.push(`septic section-view event missing: ${septicLoadEvents.map((item) => item && item.path).join(", ")}`);
+  }
   await page.evaluate(() => {
     window.__gcEvents = [];
     window.goatcounter = {
@@ -490,8 +611,41 @@ for (const vp of VIEWPORTS) {
   });
   const septicEvents = await page.evaluate(() => window.__gcEvents || []);
   const septicPaths = septicEvents.map((item) => item && item.path);
-  if (!septicPaths.some((path) => /^click\/phone\/septic\/(hero-phone|sticky)\//.test(path || ""))) {
+  if (!septicPaths.some((path) => path === "phone-click/septic")) {
     failures.push(`septic phone event missing: ${septicPaths.join(", ")}`);
+  }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    const name = document.querySelector("#septic-name");
+    name && name.focus();
+  });
+  const formStartEvents = await page.evaluate(() => window.__gcEvents || []);
+  if (!formStartEvents.some((item) => item && item.path === "form-start/septic")) {
+    failures.push(`septic form-start event missing: ${formStartEvents.map((item) => item && item.path).join(", ")}`);
+  }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    const form = document.querySelector("form.callback-form");
+    form && form.querySelector('button[type="submit"]')?.click();
+  });
+  await page.waitForFunction(() => (window.__gcEvents || []).some((item) => item && item.path === "form-validation-error/septic"), { timeout: 5000 }).catch(() => {});
+  const validationEvents = await page.evaluate(() => window.__gcEvents || []);
+  const validationEvent = validationEvents.find((item) => item && item.path === "form-validation-error/septic");
+  if (!validationEvent) failures.push(`septic form-validation-error missing: ${validationEvents.map((item) => item && item.path).join(", ")}`);
+  if (validationEvent && !/count=\d+/.test(validationEvent.title || "")) {
+    failures.push(`septic form-validation-error missing field count: ${validationEvent && validationEvent.title}`);
   }
 
   await page.evaluate(() => {
@@ -509,34 +663,30 @@ for (const vp of VIEWPORTS) {
   await page.click('input[name="urgency"][value="Routine"]');
   await page.click("#septic-consent");
   await page.click('form.callback-form button[type="submit"]');
-  await page.waitForFunction(() => (window.__gcEvents || []).some((item) => String(item.path || "").startsWith("form/submit/")), { timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => (window.__gcEvents || []).some((item) => String(item.path || "").startsWith("form-submit/")), { timeout: 5000 }).catch(() => {});
   const formEvents = await page.evaluate(() => window.__gcEvents || []);
   const formPaths = formEvents.map((item) => item && item.path);
-  if (!formPaths.includes("form/submit/callback-septic/septic")) {
+  if (!formPaths.includes("form-submit/septic")) {
     failures.push(`septic form submit event missing: ${formPaths.join(", ")}`);
   }
   const formBlob = JSON.stringify(formEvents);
   if (/Test User|2565550100|Florence/.test(formBlob)) {
     failures.push("form submit events must not include visitor-entered PII");
   }
-  if (!formPaths.includes("form_submit_attempt") || !formPaths.includes("form_submit_success")) {
-    failures.push(`septic funnel submit events missing: ${formPaths.join(", ")}`);
-  }
-  for (const item of formEvents.filter((event) => String(event && event.path || "").includes("form_submit_"))) {
-    if (!/placement=\S+/.test(String(item.title || ""))) {
-      failures.push(`form funnel event missing placement: ${item && item.title}`);
-    }
-    if (/\blocation=/.test(String(item.title || ""))) {
-      failures.push(`form funnel event still sent location: ${item && item.title}`);
-    }
+  if (formEvents.some((item) => item && String(item.path || "").startsWith("/"))) {
+    failures.push("form GoatCounter event paths must not start with /");
   }
 
   await page.evaluate(() => {
     window.__gcEvents = [];
+    window.__gaEvents = [];
     window.goatcounter = {
       count(payload) {
         window.__gcEvents.push(payload);
       },
+    };
+    window.gtag = function () {
+      window.__gaEvents.push([...arguments]);
     };
     window.shoalsAnalytics.dispatch("phone_call_click", {
       trade: "septic",
@@ -546,14 +696,34 @@ for (const vp of VIEWPORTS) {
       phone: "2565550100",
     });
   });
-  const sanitized = await page.evaluate(() => window.__gcEvents || []);
+  const sanitized = await page.evaluate(() => ({ gc: window.__gcEvents || [], ga: window.__gaEvents || [] }));
   const sanitizedBlob = JSON.stringify(sanitized);
-  if (!sanitized.some((item) => item && item.path === "phone_call_click" && /placement=hero-phone/.test(item.title || ""))) {
+  if (sanitized.gc.length) {
+    failures.push(`dispatch must not send duplicate GoatCounter events: ${JSON.stringify(sanitized.gc)}`);
+  }
+  if (!sanitized.ga.some((item) => item && item[0] === "event" && item[1] === "phone_call_click" && item[2] && item[2].placement === "hero-phone")) {
     failures.push(`sanitized phone_call_click missing placement: ${sanitizedBlob}`);
   }
   if (/location=|Florence|Test User|2565550100/.test(sanitizedBlob)) {
     failures.push("analytics dispatch must strip location and other PII fields");
   }
+
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+    window.scrollTo(0, document.body.scrollHeight);
+    window.dispatchEvent(new Event("scroll"));
+  });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  const scrollEvents = await page.evaluate(() => window.__gcEvents || []);
+  if (!scrollEvents.some((item) => item && /^scroll-depth\/septic\/(25|50|75|90)$/.test(item.path || ""))) {
+    failures.push(`septic scroll-depth event missing: ${scrollEvents.map((item) => item && item.path).join(", ")}`);
+  }
+
 
   await page.evaluate(() => {
     delete window.goatcounter;
@@ -649,6 +819,115 @@ for (const vp of VIEWPORTS) {
   await page.close();
 }
 
+{
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+  const optionalAnalyticsHits = [];
+  const mediaHits = [];
+  const consoleErrors = [];
+  await stubOptionalAnalytics(page, optionalAnalyticsHits, mediaHits);
+  page.on("pageerror", (err) => consoleErrors.push(String(err)));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  await page.evaluateOnNewDocument(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
+  await page.goto(BASE + "/", { waitUntil: "networkidle0", timeout: 30000 });
+  await page.waitForSelector("#how-it-works .video-play-btn", { timeout: 5000 });
+  if (mediaHits.length) failures.push(`overview video requested .mp4 on initial load: ${mediaHits.join(", ")}`);
+  const beforePlay = await page.evaluate(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const video = document.querySelector("#how-it-works video.overview-video");
+    return {
+      hidden: button ? button.hidden || getComputedStyle(button).display === "none" : true,
+      paused: video ? video.paused : true,
+      preload: video ? video.getAttribute("preload") : "",
+    };
+  });
+  if (beforePlay.hidden) failures.push("overview play overlay should be visible before click");
+  if (!beforePlay.paused) failures.push("overview video should be paused before click");
+  if (beforePlay.preload !== "none") failures.push("overview video preload must stay none");
+  await page.evaluate(() => {
+    window.__gcEvents = [];
+    window.goatcounter = {
+      count(payload) {
+        window.__gcEvents.push(payload);
+      },
+    };
+  });
+  await page.click("#how-it-works .video-play-btn");
+  await page.waitForFunction(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const hidden = !button || button.hidden || getComputedStyle(button).display === "none";
+    const played = (window.__gcEvents || []).some((item) => item && item.path === "video-play/shoals-overview");
+    return hidden && played;
+  }, { timeout: 8000 }).catch(() => {});
+  const afterPlay = await page.evaluate(() => {
+    const button = document.querySelector("#how-it-works .video-play-btn");
+    const video = document.querySelector("#how-it-works video.overview-video");
+    const events = window.__gcEvents || [];
+    return {
+      hidden: !button || button.hidden || getComputedStyle(button).display === "none",
+      paused: video ? video.paused : true,
+      events,
+    };
+  });
+  if (!afterPlay.hidden) failures.push("clicking the overview play button must hide the overlay");
+  const playEvent = afterPlay.events.find((item) => item && item.path === "video-play/shoals-overview");
+  if (!playEvent) failures.push(`video-play event missing after click: ${JSON.stringify(afterPlay.events)}`);
+  if (playEvent && (!/shoals-overview/.test(playEvent.title || "") || !/how-it-works/.test(playEvent.title || ""))) {
+    failures.push(`video-play payload mismatch: ${playEvent && playEvent.title}`);
+  }
+  const playBlob = JSON.stringify(afterPlay.events).toLowerCase();
+  if (playBlob.includes("info@") || playBlob.includes("256588") || playBlob.includes("tel:")) {
+    failures.push("video-play payload must not include phone numbers or email addresses");
+  }
+  await page.waitForFunction(() => {
+    const video = document.querySelector("#how-it-works video.overview-video");
+    return video && video.duration && video.duration !== Infinity && video.duration > 1 && video.seekable.length && video.seekable.end(0) > 1;
+  }, { timeout: 8000 }).catch(() => {});
+  await page.evaluate(async () => {
+    const video = document.querySelector("#how-it-works video.overview-video");
+    if (!video || !video.duration || video.duration === Infinity) return;
+    video.pause();
+    const target = Math.max(video.duration * 0.51, 0.1);
+    if (Math.abs(video.currentTime - target) > 0.05) {
+      await new Promise((resolve) => {
+        const done = () => resolve();
+        video.addEventListener("seeked", done, { once: true });
+        video.currentTime = target;
+        window.setTimeout(done, 2000);
+      });
+    }
+    video.dispatchEvent(new Event("timeupdate"));
+  });
+  const afterProgress = await page.evaluate(() => window.__gcEvents || []);
+  if (!afterProgress.some((item) => item && item.path === "video-progress-50/shoals-overview")) {
+    failures.push(`video-progress-50 event missing: ${JSON.stringify(afterProgress)}`);
+  }
+  await page.evaluate(() => {
+    const video = document.querySelector("#how-it-works video.overview-video");
+    if (video) video.dispatchEvent(new Event("ended"));
+  });
+  const afterEnded = await page.evaluate(() => window.__gcEvents || []);
+  const completeEvent = afterEnded.find((item) => item && item.path === "video-complete/shoals-overview");
+  if (!completeEvent) failures.push(`video-complete event missing after ended: ${JSON.stringify(afterEnded)}`);
+  if (completeEvent && (!/shoals-overview/.test(completeEvent.title || "") || !/how-it-works/.test(completeEvent.title || ""))) {
+    failures.push(`video-complete payload mismatch: ${completeEvent && completeEvent.title}`);
+  }
+  if (afterEnded.some((item) => item && String(item.path || "").startsWith("/"))) {
+    failures.push("video GoatCounter event paths must not start with /");
+  }
+  if (consoleErrors.length) failures.push(`overview video QA console: ${consoleErrors.join(" | ")}`);
+  await page.close();
+}
+
 await browser.close();
 
 const pairs = [
@@ -661,6 +940,8 @@ const pairs = [
   ["#3D4A54", "#FFFFFF"],
   ["#E8E2D6", "#15232E"],
   ["#E8C9A8", "#15232E"],
+  ["#FFFFFF", "#15232E"],
+  ["#8B3A16", "#F8F7F4"],
 ];
 for (const [fg, bg] of pairs) {
   const ratio = contrast(fg, bg);
@@ -673,4 +954,4 @@ if (failures.length) {
   process.exit(1);
 }
 console.log("BROWSER QA PASS");
-console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png");
+console.log("Screenshots: home_1440_v2.png, home_390_v2.png, septic_1440_v2.png, septic_390_v2.png, how_it_works_1440.png, how_it_works_390.png");

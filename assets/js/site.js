@@ -443,6 +443,39 @@
     });
   }
 
+  function hideVideoOverlay(card, button) {
+    if (card) card.classList.add("is-playing");
+    if (button) {
+      button.hidden = true;
+      button.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  function bindOverviewVideo() {
+    document.querySelectorAll(".video-card").forEach(function (card) {
+      var video = card.querySelector("video.overview-video");
+      var button = card.querySelector(".video-play-btn");
+      if (!video || !button) return;
+
+      video.controls = false;
+
+      function startPlayback() {
+        hideVideoOverlay(card, button);
+        video.controls = true;
+        var playAttempt = video.play();
+        if (playAttempt && typeof playAttempt.catch === "function") {
+          playAttempt.catch(function () {});
+        }
+      }
+
+      button.addEventListener("click", startPlayback);
+      video.addEventListener("play", function () {
+        hideVideoOverlay(card, button);
+        video.controls = true;
+      });
+    });
+  }
+
   function bindNav() {
     var toggle = document.querySelector(".nav-toggle");
     var nav = document.querySelector(".site-nav");
@@ -461,6 +494,7 @@
 
   ready(function () {
     bindNav();
+    bindOverviewVideo();
     var start = window.SHOALS_CONFIG_READY || Promise.resolve(window.SHOALS_CONFIG || {});
     start.then(function (config) {
       fillTowns(config);

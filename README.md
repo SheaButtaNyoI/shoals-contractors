@@ -79,17 +79,44 @@ Every form includes a required consent checkbox that is unchecked by default, pl
 
 ## Analytics
 
-Every HTML page loads the Shoals Contractors GoatCounter script:
+Every HTML page loads GoatCounter with the official `count.js` tracker, a campaign/referrer callback, and a `<noscript>` pixel fallback:
 
 ```html
+<script>
+  window.goatcounter = window.goatcounter || {};
+  window.goatcounter.referrer = function () { /* utm_source/utm_medium/utm_campaign/ref or document.referrer */ };
+</script>
 <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<noscript>
+  <img src="https://shoalscontractors.goatcounter.com/count?p=%2F&amp;t=..." width="1" height="1" style="position:absolute;left:-9999px" alt="">
+</noscript>
 ```
 
-Custom click and conversion events are recorded by the shared `assets/js/analytics.js` script, which every page loads after `site.js`. Events use `window.goatcounter.count({ path, title, event: true })` and never include form field values. Dashboard: [shoalscontractors.goatcounter.com](https://shoalscontractors.goatcounter.com/).
+Native `count.js` pageviews collect path, title, screen/viewport size, browser, OS, location, referrer, and campaign query parameters. The referrer callback stores sanitized `utm:source/medium/campaign` or `ref:<val>` values, capped at 120 characters, and never includes names, phone numbers, or emails. `no_onload` and `no_events` are not set, so native pageviews stay active. Custom events are sent only from `assets/js/analytics.js`; pages do not also use `data-goatcounter-click`, which would double-count the same interaction.
+
+Custom GoatCounter events use `window.goatcounter.count({ path, title, event: true })`. Paths never start with `/`. Repeatable click, submit, and error events set `no_session: true` so every interaction counts. One-per-load events are `form-start`, `scroll-depth`, `section-view`, `video-play`, `video-progress-50`, and `video-complete`. If `count.js` is still loading, `analytics.js` queues events and flushes them for up to 5 seconds. Dashboard: [shoalscontractors.goatcounter.com](https://shoalscontractors.goatcounter.com/).
+
+GoatCounter events:
+
+- `phone-click/<trade>` — `tel:` taps for the five live `(256)` numbers (`placement` in the title)
+- `email-click/<page-slug>` — `mailto:` taps
+- `trade-card-click/<trade>` — homepage and 404 trade cards
+- `nav-click/<slug>` — header, footer, brand, town, and other internal navigation
+- `cta-click/<placement>` — `#callback` / request-callback buttons
+- `form-start/<trade>` — first form focus or input, once per page load
+- `form-submit/<trade>` — valid callback form submit
+- `form-validation-error/<trade>` — failed validation; title includes invalid field names and count only
+- `outbound-click/<hostname>` — external links, including the Facebook Page
+- `scroll-depth/<page-slug>/25|50|75|90` — once per threshold per page load
+- `section-view/<page-slug>/<section-id>` — once per key section per page load (`services`, `how-it-works`, `how-matching-works`, `service-area`, `callback`, `faq`, and similar)
+- `video-play/shoals-overview` — first overview-video play, once per page load
+- `video-progress-50/shoals-overview` — overview video reaches 50%, once per page load
+- `video-complete/shoals-overview` — overview video ends, once per page load
+- `404-not-found/<sanitized-path>` — branded `404.html` load, using the missing URL path
 
 Keep `config.js` and `assets/js/config.js` in sync with `site-config.json`. Google Analytics 4 (`G-RR1FZL7L38`) and Microsoft Clarity (`zzuglaebj2`) load after `load`/`requestIdleCallback` unless Do Not Track or Global Privacy Control is on. `metaPixelId` stays empty, so the Meta Pixel script does not load.
 
-Funnel events use `snake_case` names and never include names, phone numbers, emails, street addresses, or message bodies:
+GA4 and Clarity continue to receive the existing `snake_case` funnel events. Those payloads never include names, phone numbers, emails, street addresses, or message bodies:
 
 - `attribution_landing` — once per session, with non-PII UTM, referrer host, and device type
 - `scroll_depth` — `25`, `50`, `75`, `90` once per threshold per page
@@ -100,17 +127,8 @@ Funnel events use `snake_case` names and never include names, phone numbers, ema
 - `faq_toggle` — FAQ `<details>` opened (`placement`)
 - `form_start` / `form_field_interact` — first form engagement and non-PII field names only (`placement`)
 - `form_submit_attempt` / `form_submit_success` / `form_submit_error` — callback form lifecycle (`placement`); GA4 also receives `generate_lead` on success when GA4 is active
-
-Existing GoatCounter path events remain in place:
-
-- `click/phone/<page>/<placement>/<service>` — `tel:` taps, with placement such as `card`, `hero-phone`, `sticky`, or `footer`
-- `click/email/<page>/<placement>` — `mailto:` taps
-- `click/cta/<page>/<label>/<placement>` — quote / callback buttons such as `request-callback`
-- `form/submit/callback-<page>` — valid callback form submissions (`callback-home` may append the selected service)
-- `click/service/<slug>` — homepage and 404 service-card links
-- `click/nav/<placement>/<target>` — header, footer, and in-page navigation
-- `click/town/<town>` — town chips and town-section links
-- `click/outbound/<host>` — outbound links that leave this site
+- `video_play` — first play of the homepage overview video, once per page load (`video`: `shoals-overview`, `placement`: `how-it-works`)
+- `video_complete` — homepage overview video reaches the end, once per page load (`video`: `shoals-overview`, `placement`: `how-it-works`)
 
 ## GitHub Pages
 

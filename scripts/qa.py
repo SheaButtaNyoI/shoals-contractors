@@ -216,10 +216,12 @@ class LinkParser(HTMLParser):
         attrs = dict(attrs)
         if tag == "a" and "href" in attrs:
             self.links.append(attrs["href"])
-        if tag in {"link", "script", "img"}:
+        if tag in {"link", "script", "img", "source"}:
             for key in ("href", "src"):
                 if key in attrs:
                     self.links.append(attrs[key])
+        if tag == "video" and "poster" in attrs:
+            self.links.append(attrs["poster"])
         if tag == "script" and attrs.get("type") == "application/ld+json":
             self._in_ld = True
             self._ld_chunks = []
@@ -320,10 +322,29 @@ def main() -> int:
         ROOT / "assets" / "js" / "site.js",
         ROOT / "assets" / "js" / "analytics.js",
         OG_CARD,
+        ROOT / "assets" / "media" / "shoals-overview-720p.mp4",
+        ROOT / "assets" / "media" / "shoals-overview-poster.jpg",
     ]
     for path in required_files + HTML_PAGES:
         if not path.exists():
             fail(errors, f"missing file: {path.relative_to(ROOT)}")
+
+    overview_mp4 = ROOT / "assets" / "media" / "shoals-overview-720p.mp4"
+    overview_poster = ROOT / "assets" / "media" / "shoals-overview-poster.jpg"
+    if overview_mp4.exists():
+        mp4_size = overview_mp4.stat().st_size
+        if mp4_size >= 25 * 1024 * 1024:
+            fail(errors, f"assets/media/shoals-overview-720p.mp4 must be < 25 MB, got {mp4_size} bytes")
+        mp4_head = overview_mp4.read_bytes()[:12]
+        if mp4_head[4:8] != b"ftyp":
+            fail(errors, "assets/media/shoals-overview-720p.mp4 must be an MP4 file")
+    if overview_poster.exists():
+        poster_size = overview_poster.stat().st_size
+        if poster_size >= 150 * 1024:
+            fail(errors, f"assets/media/shoals-overview-poster.jpg must be < 150 KB, got {poster_size} bytes")
+        poster_bytes = overview_poster.read_bytes()
+        if poster_bytes[:2] != b"\xff\xd8":
+            fail(errors, "assets/media/shoals-overview-poster.jpg must be a JPEG file")
 
     if not (ROOT / "CNAME").exists():
         fail(errors, "CNAME must exist at repo root")
@@ -418,8 +439,29 @@ def main() -> int:
         fail(errors, "analytics.js must send GoatCounter events through goatcounter.count")
     if "event: true" not in analytics_js:
         fail(errors, "analytics.js must mark GoatCounter hits as events")
-    if "click/phone/" not in analytics_js or "form/submit/" not in analytics_js:
+    if "phone-click/" not in analytics_js or "form-submit/" not in analytics_js:
         fail(errors, "analytics.js must record phone clicks and form submissions")
+    for event_name in (
+        "email-click/",
+        "trade-card-click/",
+        "nav-click/",
+        "cta-click/",
+        "form-start/",
+        "form-validation-error/",
+        "outbound-click/",
+        "scroll-depth/",
+        "section-view/",
+        "video-play/",
+        "video-progress-50/",
+        "video-complete/",
+        "404-not-found/",
+        "no_session",
+        "IntersectionObserver",
+    ):
+        if event_name not in analytics_js:
+            fail(errors, f"analytics.js missing GoatCounter capability {event_name}")
+    if "data-goatcounter-click" in analytics_js:
+        fail(errors, "analytics.js must not also bind data-goatcounter-click")
     for event_name in (
         "attribution_landing",
         "scroll_depth",
@@ -435,6 +477,8 @@ def main() -> int:
         "form_submit_success",
         "form_submit_error",
         "generate_lead",
+        "video_play",
+        "video_complete",
     ):
         if event_name not in analytics_js:
             fail(errors, f"analytics.js missing funnel event {event_name}")
@@ -448,6 +492,14 @@ def main() -> int:
         fail(errors, "analytics.js funnel events must send a placement parameter")
     if re.search(r'dispatch\([^)]*location:', analytics_js):
         fail(errors, "analytics.js must not send location as a funnel event parameter")
+    if "video[data-video-id]" not in analytics_js:
+        fail(errors, "analytics.js must listen for play and ended on video[data-video-id]")
+    if "data-video-id" not in analytics_js or "video:" not in analytics_js:
+        fail(errors, "analytics.js must send the data-video-id value on overview video events")
+    if "how-it-works" not in analytics_js:
+        fail(errors, "analytics.js must send placement=how-it-works on overview video events")
+    if "bindOverviewVideo" not in site_js or "video.play()" not in site_js:
+        fail(errors, "site.js must wire the click-to-play overview video button")
     if "shoalsAnalytics.trackForm" not in site_js:
         fail(errors, "site.js must report valid form submissions to analytics.js")
     if "trackFormSuccess" not in site_js or "trackFormError" not in site_js:
@@ -518,6 +570,38 @@ def main() -> int:
     for town_id in ("florence", "muscle-shoals", "killen", "tuscumbia", "sheffield", "rogersville"):
         if f'id="{town_id}"' not in home:
             fail(errors, f"home page missing town anchor #{town_id}")
+    trades_at = home.find('id="services"')
+    how_at = home.find('id="how-it-works"')
+    matching_at = home.find('id="how-matching-works"')
+    if trades_at == -1 or how_at == -1 or how_at < trades_at:
+        fail(errors, "home page #how-it-works video section must sit below the trade cards")
+    if matching_at == -1 or matching_at < how_at:
+        fail(errors, "home page must keep the existing how-matching-works steps after the video section")
+    how_section = home[how_at : matching_at if matching_at != -1 else how_at + 2500]
+    for needle in (
+        'class="section video-section"',
+        'preload="none"',
+        'playsinline',
+        'poster="assets/media/shoals-overview-poster.jpg"',
+        'data-video-id="shoals-overview"',
+        'src="assets/media/shoals-overview-720p.mp4"',
+        'class="video-play-btn"',
+        'aria-label="Play 65-second Shoals Contractors overview video"',
+        "Watch · 1:05",
+        "65-SECOND OVERVIEW",
+        "How Shoals Contractors works",
+        "Pick your trade or request a callback in under a minute.",
+        "Your request goes straight to an independent local contractor serving the Shoals.",
+        "Verify their Alabama license and insurance and decide with zero obligation.",
+        'href="#callback"',
+        "Request a call back",
+    ):
+        if needle not in how_section:
+            fail(errors, f"home page #how-it-works missing {needle}")
+    if "autoplay" in how_section.lower():
+        fail(errors, "home page overview video must not autoplay")
+    if home.count('id="how-it-works"') != 1:
+        fail(errors, "home page must contain exactly one #how-it-works section")
 
     septic = (ROOT / "septic" / "index.html").read_text(encoding="utf-8")
     if f"<h1>{SEPTIC_H1}</h1>" not in septic:
@@ -535,6 +619,24 @@ def main() -> int:
             fail(errors, f"{rel} must contain zero blocked brand mentions")
         if GOATCOUNTER not in html:
             fail(errors, f"GoatCounter script missing on {page.relative_to(ROOT)}")
+        config_at = html.find("window.goatcounter")
+        referrer_at = html.find("window.goatcounter.referrer")
+        count_at = html.find('src="https://gc.zgo.at/count.js"')
+        pixel_at = html.find("https://shoalscontractors.goatcounter.com/count?p=")
+        if config_at == -1 or referrer_at == -1 or count_at == -1 or not (config_at < referrer_at < count_at):
+            fail(errors, f"{rel} must define the GoatCounter referrer callback before count.js")
+        if "no_onload" in html or "no_events" in html:
+            fail(errors, f"{rel} must not disable GoatCounter onload or events")
+        if "utm_source" not in html or "utm_medium" not in html or "utm_campaign" not in html or "document.referrer" not in html:
+            fail(errors, f"{rel} GoatCounter referrer callback must read campaign params and document.referrer")
+        if pixel_at == -1 or "<noscript>" not in html[max(0, pixel_at - 80) : pixel_at]:
+            fail(errors, f"{rel} missing GoatCounter noscript pixel fallback")
+        if 'width="1" height="1" style="position:absolute;left:-9999px" alt=""' not in html:
+            fail(errors, f"{rel} GoatCounter noscript pixel must be a hidden 1x1 image")
+        if page.name == "404.html" and "p=%2F404.html" not in html:
+            fail(errors, "404.html GoatCounter pixel must use p=/404.html")
+        if "data-goatcounter-click" in html:
+            fail(errors, f"{rel} must not double-bind data-goatcounter-click")
         if "assets/js/analytics.js" not in html:
             fail(errors, f"GoatCounter event script missing on {page.relative_to(ROOT)}")
         if '<main id="main"' not in html or 'tabindex="-1"' not in html[html.find("<main") : html.find("<main") + 80]:
@@ -802,6 +904,34 @@ def main() -> int:
         fail(errors, "site.js must close the mobile menu on Escape")
     if "at least 10 digits" not in site_js:
         fail(errors, "site.js must validate phone numbers with at least 10 digits")
+    if "prefers-reduced-motion" not in css:
+        fail(errors, "CSS must respect prefers-reduced-motion")
+    if ".video-play-btn" not in css or ".video-card" not in css:
+        fail(errors, "CSS must style the overview video card and play button")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if "`video_play`" not in readme or "`video_complete`" not in readme:
+        fail(errors, "README.md must document video_play and video_complete events")
+    for needle in (
+        "phone-click/<trade>",
+        "email-click/<page-slug>",
+        "trade-card-click/<trade>",
+        "nav-click/<slug>",
+        "cta-click/<placement>",
+        "form-start/<trade>",
+        "form-submit/<trade>",
+        "form-validation-error/<trade>",
+        "outbound-click/<hostname>",
+        "scroll-depth/<page-slug>",
+        "section-view/<page-slug>",
+        "video-play/shoals-overview",
+        "video-progress-50/shoals-overview",
+        "video-complete/shoals-overview",
+        "404-not-found/<sanitized-path>",
+        "gc.zgo.at/count.js",
+        "noscript",
+    ):
+        if needle not in readme:
+            fail(errors, f"README.md must document GoatCounter capability {needle}")
 
     if errors:
         print("QA FAIL")
