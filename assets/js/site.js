@@ -151,7 +151,7 @@
     var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Email Shoals Contractors");
     var mail = filled(config.mailingAddress) ? config.mailingAddress : "";
     var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "December 22, 2026");
-    var privacyUpdated = filled(config.privacyUpdatedDate) ? config.privacyUpdatedDate : "December 27, 2026";
+    var privacyUpdated = filled(config.privacyUpdatedDate) ? config.privacyUpdatedDate : "December 28, 2026";
     var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
     var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
     var analytics = filled(config.analyticsProvider)
@@ -227,9 +227,7 @@
 
     document.querySelectorAll("[data-recording-copy]").forEach(function (el) {
       if (config.callRecordingEnabled) {
-        el.textContent = "Calls may be recorded. If so, you'll hear a notice at the start of the call.";
-      } else {
-        el.textContent = "Calls are not recorded.";
+        el.textContent = "Inbound calls to our automated receptionist/assistant may be recorded or transcribed to help handle the caller's referral request and route project details accurately.";
       }
     });
   }

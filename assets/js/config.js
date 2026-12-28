@@ -8,7 +8,7 @@
     canonicalOrigin: "https://shoalscontractors.com",
     copyrightYear: "2026",
     effectiveDate: "December 22, 2026",
-    privacyUpdatedDate: "December 27, 2026",
+    privacyUpdatedDate: "December 28, 2026",
     contactEmail: "info@shoalscontractors.com",
     facebookUrl: "https://www.facebook.com/profile.php?id=61598329942633",
     businessEntityName: "Shoals Contractors",
@@ -28,7 +28,7 @@
       metaPixelId: ""
     },
     retentionPeriod: "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
-    callRecordingEnabled: false,
+    callRecordingEnabled: true,
     phoneDisclaimer: "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.",
     consentVersion: "2026-12-22-v2",
     inactivePhoneMessage: "Local (256) call line activating soon — request a free callback below",
