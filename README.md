@@ -43,7 +43,7 @@ Edit **`site-config.json`** and keep **`config.js`** in sync.
 
 Each of the five services, plus the main line, has `phone`, `phoneDisplay`, and `phoneActive` (`mainPhone`, `mainPhoneDisplay`, `mainPhoneActive` for the site-wide number).
 
-The five service lines are live local `(256)` numbers with `phoneActive: true`. The site-wide `mainPhone` slot stays inactive so the homepage sends visitors to the trade-specific lines and the callback form.
+The five service lines are live local `(256)` numbers with `phoneActive: true`. The site-wide `mainPhone` is `(256) 804-0061` (`tel:+12568040061`) and is used on the homepage, FAQ, For Contractors, Privacy, Terms, and the mobile sticky bar on those pages. Trade pages keep their dedicated `(256)` Twilio numbers, which route to the same referral line.
 
 When a number is empty or `phoneActive` is `false`, the UI shows:
 

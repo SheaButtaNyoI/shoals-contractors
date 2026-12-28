@@ -159,6 +159,36 @@ FORBIDDEN = [
     r"\[PLACEHOLDER",
 ]
 INDEXABLE_PAGES = [page for page in HTML_PAGES if page.name != "404.html"]
+CANONICAL_ROUTES = [
+    "/",
+    "/mobile-home-setup/",
+    "/boat-docks/",
+    "/septic/",
+    "/water-wells/",
+    "/wildlife-removal/",
+    "/faq/",
+    "/for-contractors/",
+    "/privacy/",
+    "/terms/",
+]
+DIRECTORY_ROUTES = [route.strip("/") for route in CANONICAL_ROUTES if route != "/"]
+CONVERSION_PAGES = [
+    ROOT / "index.html",
+    ROOT / "mobile-home-setup" / "index.html",
+    ROOT / "boat-docks" / "index.html",
+    ROOT / "septic" / "index.html",
+    ROOT / "water-wells" / "index.html",
+    ROOT / "wildlife-removal" / "index.html",
+    ROOT / "faq" / "index.html",
+    ROOT / "for-contractors" / "index.html",
+]
+MAIN_CALL_PAGES = [
+    ROOT / "index.html",
+    ROOT / "faq" / "index.html",
+    ROOT / "for-contractors" / "index.html",
+    ROOT / "privacy" / "index.html",
+    ROOT / "terms" / "index.html",
+]
 OG_TAGS = [
     'property="og:title"',
     'property="og:description"',
@@ -289,6 +319,47 @@ def sha256_hex(value: str) -> str:
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
+def route_missing_slash(url: str) -> str | None:
+    raw = (url or "").strip()
+    if not raw or raw.startswith(("mailto:", "tel:", "data:", "#")):
+        return None
+    parsed = urlparse(raw)
+    host = (parsed.netloc or "").lower()
+    if host and host not in {"shoalscontractors.com", "www.shoalscontractors.com"}:
+        return None
+    path = unquote(parsed.path or "")
+    if not path:
+        return None
+    cleaned = path
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
+    while cleaned.startswith("../"):
+        cleaned = cleaned[3:]
+    cleaned = cleaned.lstrip("/")
+    if cleaned in DIRECTORY_ROUTES:
+        return raw
+    return None
+
+
+def collect_url_candidates(text: str) -> list[str]:
+    found: list[str] = []
+    found.extend(re.findall(r"""(?:href|src|content)\s*=\s*["']([^"']+)["']""", text, flags=re.I))
+    found.extend(re.findall(r"""["'](?:url|item|@id)["']\s*:\s*["']([^"']+)["']""", text))
+    found.extend(re.findall(r"""<(?:loc)>(.*?)</(?:loc)>""", text))
+    found.extend(re.findall(r"""\((https://shoalscontractors\.com[^)\s]*)\)""", text))
+    found.extend(re.findall(r"""["']((?:\./|\.\./)+(?:faq|for-contractors|privacy|terms|mobile-home-setup|boat-docks|septic|water-wells|wildlife-removal)[^"']*)["']""", text))
+    found.extend(re.findall(r"""["'](https://shoalscontractors\.com/[^"']+)["']""", text))
+    return found
+
+
+def official_phone_context(lowered: str, index: int, length: int) -> bool:
+    start = max(0, index - 12)
+    end = min(len(lowered), index + length + 8)
+    window = lowered[start:end]
+    compact = re.sub(r"\D", "", window)
+    return "2568040061" in compact or "8040061" in compact
+
+
 def hashed_hit(text: str) -> str | None:
     lowered = text.lower()
     size = len(lowered)
@@ -298,6 +369,8 @@ def hashed_hit(text: str) -> str | None:
         for i in range(size - length + 1):
             chunk = lowered[i : i + length]
             if sha256_hex(chunk) != digest:
+                continue
+            if official_phone_context(lowered, i, length):
                 continue
             if boundary:
                 before = lowered[i - 1] if i else ""
@@ -369,7 +442,15 @@ def main() -> int:
     if "--sticky-bar-clearance" not in css:
         fail(errors, "CSS must reserve mobile sticky-bar clearance with a custom property")
     if 'html:has(body[data-trade="general"])' not in css:
-        fail(errors, "CSS must use a shorter mobile sticky-bar clearance on general pages")
+        fail(errors, "CSS must keep a mobile sticky-bar clearance rule for general pages")
+    if "@media (max-width: 768px)" not in css:
+        fail(errors, "CSS must show the sticky conversion bar at max-width 768px")
+    if "body:has(.hero-cta-row) .sticky-bar:not(.is-visible)" not in css:
+        fail(errors, "CSS must hide the mobile sticky bar while the hero CTA block is in view")
+    if "translateY(100%)" not in css:
+        fail(errors, "CSS must slide the deferred sticky bar off-screen")
+    if "env(safe-area-inset-bottom)" not in css:
+        fail(errors, "CSS sticky bar must pad for the iPhone safe area")
 
     config = json.loads((ROOT / "site-config.json").read_text(encoding="utf-8"))
     config_js = (ROOT / "config.js").read_text(encoding="utf-8")
@@ -402,10 +483,16 @@ def main() -> int:
         fail(errors, "config.js missing GoatCounter endpoint")
     if "shoalscontractors.goatcounter.com/count" not in assets_config_js:
         fail(errors, "assets/js/config.js missing GoatCounter endpoint")
-    if config.get("mainPhoneActive") is not False:
-        fail(errors, "mainPhoneActive must stay false unless a separate main number exists")
-    if config.get("mainPhone"):
-        fail(errors, "mainPhone should stay empty unless a separate main number exists")
+    if config.get("mainPhoneActive") is not True:
+        fail(errors, "mainPhoneActive must be true for the live (256) 804-0061 referral line")
+    if config.get("mainPhone") != "+12568040061":
+        fail(errors, "mainPhone must be +12568040061")
+    if config.get("mainPhoneDisplay") != "(256) 804-0061":
+        fail(errors, "mainPhoneDisplay must be (256) 804-0061")
+    if "+12568040061" not in config_js or "(256) 804-0061" not in config_js:
+        fail(errors, "config.js missing live main phone (256) 804-0061")
+    if "+12568040061" not in assets_config_js or "(256) 804-0061" not in assets_config_js:
+        fail(errors, "assets/js/config.js missing live main phone (256) 804-0061")
     if config.get("contactEmail") != "info@shoalscontractors.com":
         fail(errors, "site-config.json contactEmail must be info@shoalscontractors.com")
     if "info@shoalscontractors.com" not in config_js:
@@ -709,8 +796,10 @@ def main() -> int:
                 fail(errors, f"{rel} nav missing trade link {trade_href}")
         if "How It Works" not in html or "For Contractors" not in html or ">FAQ<" not in html:
             fail(errors, f"{rel} missing How It Works, FAQ, or For Contractors nav labels")
-        if "Request a Call Back" not in html:
-            fail(errors, f"{rel} missing header Request a Call Back button")
+        if "Request Callback" not in html:
+            fail(errors, f"{rel} missing header Request Callback button")
+        if "Request a Call Back" in html:
+            fail(errors, f"{rel} still uses the wrapping Request a Call Back label")
         if 'href="faq/"' in html or 'href="for-contractors/"' in html:
             if page.parent != ROOT:
                 fail(errors, f"{rel} must use relative parent paths for FAQ and For Contractors")
@@ -980,6 +1069,10 @@ def main() -> int:
         fail(errors, "site.js must close the mobile menu on Escape")
     if "nav-dropdown-toggle" not in site_js or "trades-menu" not in site_js:
         fail(errors, "site.js must wire the Trades dropdown")
+    if "bindStickyBarVisibility" not in site_js or "IntersectionObserver" not in site_js:
+        fail(errors, "site.js must reveal the mobile sticky bar with IntersectionObserver")
+    if "hero-cta-row" not in site_js:
+        fail(errors, "site.js must watch the hero CTA block before showing the sticky bar")
     if "faq" not in analytics_js or "for-contractors" not in analytics_js:
         fail(errors, "analytics.js must recognize FAQ and For Contractors pages")
     if "at least 10 digits" not in site_js:
@@ -1012,6 +1105,46 @@ def main() -> int:
     ):
         if needle not in readme:
             fail(errors, f"README.md must document GoatCounter capability {needle}")
+
+    slash_files = []
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or ".git" in path.parts or "node_modules" in path.parts:
+            continue
+        if path.suffix.lower() not in {".html", ".js", ".json", ".py", ".xml", ".txt", ".md", ".mjs"}:
+            continue
+        slash_files.append(path)
+    for path in slash_files:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        rel = str(path.relative_to(ROOT))
+        for candidate in collect_url_candidates(text):
+            missing = route_missing_slash(candidate)
+            if missing:
+                fail(errors, f"{rel} internal route missing trailing slash: {missing}")
+        if path.suffix.lower() in {".html", ".xml", ".txt", ".md", ".json"}:
+            for route in DIRECTORY_ROUTES:
+                if re.search(rf"https://shoalscontractors\.com/{re.escape(route)}(?!/)", text):
+                    fail(errors, f"{rel} absolute URL missing trailing slash for /{route}/")
+
+    for page in HTML_PAGES:
+        html = page.read_text(encoding="utf-8")
+        rel = str(page.relative_to(ROOT))
+        if 'class="sticky-bar"' not in html or "Request Callback" not in html:
+            fail(errors, f"{rel} missing two-button sticky conversion bar")
+        if page in CONVERSION_PAGES or page in MAIN_CALL_PAGES:
+            if 'class="hero-cta-row"' not in html:
+                fail(errors, f"{rel} missing above-the-fold hero CTA row")
+            if 'href="#callback"' not in html and 'href="../#callback"' not in html and 'href="./#callback"' not in html:
+                fail(errors, f"{rel} missing callback jump link")
+        if page in MAIN_CALL_PAGES:
+            if 'href="tel:+12568040061"' not in html or "(256) 804-0061" not in html:
+                fail(errors, f"{rel} missing tap-to-call (256) 804-0061")
+        if page in TRADE_PAGES:
+            want = EXPECTED_PHONES[page.parent.name]
+            if f'href="tel:{want["phone"]}"' not in html or want["phoneDisplay"] not in html:
+                fail(errors, f"{rel} missing trade tap-to-call {want['phoneDisplay']}")
+        if page in TRADE_PAGES or page == ROOT / "index.html" or page == ROOT / "for-contractors" / "index.html":
+            if 'inputmode="tel"' not in html:
+                fail(errors, f"{rel} callback form missing inputmode=tel")
 
     if errors:
         print("QA FAIL")

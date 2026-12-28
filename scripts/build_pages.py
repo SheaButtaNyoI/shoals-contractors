@@ -110,6 +110,7 @@ PHONE_DISCLAIMER = (
     "Calls to this number are routed to an independent local contractor or to our referral line. "
     "Shoals Contractors is a referral service, not the contractor."
 )
+MAIN_PHONE = {"display": "(256) 804-0061", "tel": "+12568040061"}
 TRADE_PHONES = {
     "mobile-home-setup": {"label": "Mobile home set-up", "display": "(256) 588-9975", "tel": "+12565889975"},
     "boat-docks": {"label": "Boat docks", "display": "(256) 607-8224", "tel": "+12566078224"},
@@ -787,6 +788,27 @@ def callback_nav_href(depth: int, current: str) -> str:
     return "../#callback"
 
 
+def hero_cta_row(call_tel: str, call_display: str, callback_href: str, callback_label: str = "Request Callback") -> str:
+    return f"""        <div class="hero-cta-row">
+          <a class="btn btn-primary" href="tel:{call_tel}">Call {esc(call_display)}</a>
+          <a class="btn btn-secondary" href="{callback_href}">{esc(callback_label)}</a>
+          <p class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</p>
+        </div>"""
+
+
+def sticky_bar(callback_href: str, tel: str, display: str) -> str:
+    return f"""  <div class="sticky-bar" data-sticky-cta>
+    <div class="sticky-bar-actions">
+      <a class="btn btn-call" href="tel:{tel}">Call {esc(display)}</a>
+      <a class="btn btn-secondary" href="{callback_href}">Request Callback</a>
+    </div>
+    <p class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</p>
+  </div>
+  <noscript>
+    <style>@media (max-width:768px){{.sticky-bar{{opacity:1!important;pointer-events:auto!important;transform:none!important}}}}</style>
+  </noscript>"""
+
+
 def nav(depth: int, current: str) -> str:
     p = prefix(depth)
     trade_items = []
@@ -805,7 +827,7 @@ def nav(depth: int, current: str) -> str:
           <li><a href="{how_href(depth, current)}">How It Works</a></li>
           <li><a href="{p}faq/"{faq_cur}>FAQ</a></li>
           <li><a href="{p}for-contractors/"{contractors_cur}>For Contractors</a></li>
-          <li class="nav-cta-item"><a class="btn btn-primary nav-cta" href="{callback_nav_href(depth, current)}">Request a Call Back</a></li>"""
+          <li class="nav-cta-item"><a class="btn btn-primary nav-cta" href="{callback_nav_href(depth, current)}">Request Callback</a></li>"""
 
 
 def header(depth: int, current: str, disclosure: str, logo_src: str | None = None) -> str:
@@ -839,8 +861,16 @@ def header(depth: int, current: str, disclosure: str, logo_src: str | None = Non
   </header>"""
 
 
-def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = True) -> str:
+def footer(
+    depth: int,
+    callback_href: str = "#callback",
+    boot_scripts: bool = True,
+    call_tel: str | None = None,
+    call_display: str | None = None,
+) -> str:
     p = prefix(depth)
+    tel = call_tel or MAIN_PHONE["tel"]
+    display = call_display or MAIN_PHONE["display"]
     return f"""  <footer class="site-footer">
     <div class="wrap footer-grid">
       <div>
@@ -869,9 +899,7 @@ def footer(depth: int, callback_href: str = "#callback", boot_scripts: bool = Tr
       </div>
     </div>
   </footer>
-  <div class="sticky-bar" data-sticky-cta>
-    <a class="btn btn-primary" href="{callback_href}">Request a call back</a>
-  </div>
+{sticky_bar(callback_href, tel, display)}
 {NOT_FOUND_BOOT_SCRIPT if not boot_scripts else f'  <script src="{p}config.js"></script>\n  <script src="{p}assets/js/site.js"></script>\n  <script src="{p}assets/js/analytics.js"></script>'}"""
 
 
@@ -1057,9 +1085,9 @@ def build_home() -> None:
     <section class="hero">
       <div class="wrap">
         <h1>{esc(HOME_H1)}</h1>
-        <p class="lede">Need a mobile home set, a dock repaired, a septic tank pumped, a well pump fixed, or bats out of the attic? Pick the service below. Calling or sending the form is free, and your request goes to an independent local contractor who does that kind of work.</p>
+        <p class="lede">Need a mobile home set, dock, septic, well, or wildlife help? Calling or the form is free.</p>
         <p class="hero-trust">Free for homeowners · Independent local referral · Not a licensed contractor</p>
-        <p class="hero-cta"><a class="btn btn-primary" href="#callback">Request a call back</a></p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
       </div>
     </section>
     <section class="section" id="services">
@@ -1247,9 +1275,7 @@ def build_service(svc: dict) -> None:
         <div>
           <h1>{esc(svc["h1"])}</h1>
           <p class="hero-subline">{esc(REFERRAL_SUBLINE)}</p>
-          <div class="hero-actions">
-            <a class="btn btn-secondary" href="#callback">Request a call back</a>
-          </div>
+{hero_cta_row(TRADE_PHONES[slug]["tel"], TRADE_PHONES[slug]["display"], "#callback")}
         </div>
         <aside class="phone-slot" data-phone-slot="{slug}" data-call-label="{esc(svc["call_label"])}" aria-live="polite">
           <p class="phone-status">Local (256) call line activating soon — request a free callback below</p>
@@ -1353,7 +1379,7 @@ def build_service(svc: dict) -> None:
       </div>
     </section>
   </main>
-{footer(1)}"""
+{footer(1, call_tel=TRADE_PHONES[slug]["tel"], call_display=TRADE_PHONES[slug]["display"])}"""
     html = page_shell(
         1,
         svc["title"],
@@ -1382,6 +1408,7 @@ def build_privacy() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Privacy Policy</h1>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
       <p><em>Last updated: <span data-config="privacy-updated">{PRIVACY_UPDATED_DATE}</span></em></p>
       <p>Shoals Contractors ("we," "us") is an independent local referral service operated by <span data-config="entity">Shoals Contractors</span>. This policy explains what information we collect when you call or use our website, how we use it, and who we share it with.</p>
       <h2>Information we collect</h2>
@@ -1470,6 +1497,7 @@ def build_terms() -> None:
   <main id="main" class="section legal" tabindex="-1">
     <div class="wrap">
       <h1>Terms of Use</h1>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
       <p><em>Effective date: <span data-config="effective">{EFFECTIVE_DATE}</span></em></p>
       <h2>Acceptance</h2>
       <p>By using this site or submitting a form, you agree to these Terms and our Privacy Policy.</p>
@@ -1670,7 +1698,7 @@ def build_faq() -> None:
     <div class="wrap">
       <h1>Homeowner FAQ</h1>
       <p class="lede">Straight answers about free matching, the five trade phone lines, licenses and permits, the Lauderdale and Colbert County service area, and how this independent referral site handles your information.</p>
-      <p class="hero-cta"><a class="btn btn-primary" href="../#callback">Request a call back</a></p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
       <div class="faq" id="faq">
         <h2>Questions homeowners ask</h2>
 {faq_details(faqs)}
@@ -1684,7 +1712,7 @@ def build_faq() -> None:
       <h2>Before you hire</h2>
       <p>{esc(HOME_MATCH_DISCLAIMER)}</p>
       <p>Read the trade page for the license or permit notes that apply to that work, then request a callback if you want an independent local contractor to contact you.</p>
-      <p class="hero-cta"><a class="btn btn-primary" href="../#callback">Request a call back</a></p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
     </div>
   </main>
 {footer(1, "../#callback")}"""
@@ -1716,6 +1744,7 @@ def build_contractors() -> None:
     <div class="wrap">
       <h1>For independent local contractors</h1>
       <p class="lede">Shoals Contractors routes Lauderdale and Colbert County homeowner inquiries for five specialty trades to independent local contractors. This page explains how that works and how to get in touch.</p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
       <h2>How homeowner inquiries are routed</h2>
       <p>Homeowners pick a trade, call that trade's local (256) line, or send the callback form. Calls and form requests are passed to independent local contractors for that trade. The contractor talks with the homeowner directly, sets their own price, and decides whether to take the job. Shoals Contractors does not perform the work and does not employ the contractors it refers to.</p>
       <h2>Trades on this site</h2>
@@ -1727,7 +1756,7 @@ def build_contractors() -> None:
       <p>Homeowners are told to ask for the Alabama license, insurance, or permit that applies before they hire anyone. Depending on the trade, that can include AMHC certification for manufactured home installation, an AOWB license for septic work, an ADEM water well driller license, an ADCNR nuisance wildlife permit, or a TVA Section 26a permit for covered dock work. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Contractors remain responsible for their own licensing, insurance, permits, prices, schedule, and workmanship.</p>
       <h2>Get in touch</h2>
       <p>Email <span data-config="email-link">{MAILTO_LINK}</span> or use the callback form. Say which trade you work in and which Lauderdale or Colbert County areas you serve.</p>
-      <p class="hero-cta"><a class="btn btn-primary" href="#callback">Request a call back</a></p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
     </div>
     <section class="section" id="callback">
       <div class="wrap split">
