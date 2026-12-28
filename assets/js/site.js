@@ -35,6 +35,28 @@
     return document.body.getAttribute("data-trade") || "general";
   }
 
+  function callbackHref() {
+    if (document.getElementById("callback")) return "#callback";
+    return (document.body.getAttribute("data-home") || "./") + "#callback";
+  }
+
+  function mainSlot(config) {
+    return {
+      phone: config.mainPhone || "",
+      phoneDisplay: config.mainPhoneDisplay || "",
+      phoneActive: config.mainPhoneActive === true
+    };
+  }
+
+  function callSlot(config) {
+    var key = tradeKey();
+    if (key !== "general") {
+      var trade = getSlot(config, key);
+      if (isLivePhone(trade)) return trade;
+    }
+    return mainSlot(config);
+  }
+
   function getSlot(config, key) {
     if (key === "general") {
       return {
@@ -122,21 +144,66 @@
     });
 
     document.querySelectorAll("[data-sticky-cta]").forEach(function (el) {
-      var slot = getSlot(config, key);
+      var slot = callSlot(config);
       el.innerHTML = "";
-      var a = document.createElement("a");
-      a.className = "btn btn-primary";
-      if (isLivePhone(slot) && key !== "general") {
-        a.href = telHref(slot);
-        a.textContent = "Call " + displayPhone(slot);
-        el.appendChild(a);
-        el.appendChild(makeDisclaimer(config));
-      } else {
-        a.href = document.getElementById("callback") ? "#callback" : ((document.body.getAttribute("data-home") || "./") + "#callback");
-        a.textContent = "Request a call back";
-        el.appendChild(a);
+      var actions = document.createElement("div");
+      actions.className = "sticky-bar-actions";
+      if (isLivePhone(slot)) {
+        var call = document.createElement("a");
+        call.className = "btn btn-call";
+        call.href = telHref(slot);
+        call.textContent = "Call " + displayPhone(slot);
+        actions.appendChild(call);
       }
+      var callback = document.createElement("a");
+      callback.className = "btn btn-secondary";
+      callback.href = callbackHref();
+      callback.textContent = "Request Callback";
+      actions.appendChild(callback);
+      el.appendChild(actions);
+      if (isLivePhone(slot)) el.appendChild(makeDisclaimer(config));
     });
+  }
+
+  function firstCallbackField() {
+    var section = document.getElementById("callback");
+    if (!section) return null;
+    var fields = section.querySelectorAll("select, input, textarea");
+    for (var i = 0; i < fields.length; i++) {
+      var field = fields[i];
+      if (!field || field.disabled) continue;
+      if (field.type === "hidden" || field.name === "_gotcha") continue;
+      if (field.closest && field.closest(".hp")) continue;
+      return field;
+    }
+    return section;
+  }
+
+  function focusCallbackField() {
+    var field = firstCallbackField();
+    if (!field) return;
+    try {
+      field.focus({ preventScroll: true });
+    } catch (err) {
+      field.focus();
+    }
+  }
+
+  function bindCallbackJumps() {
+    document.addEventListener("click", function (event) {
+      var node = event.target;
+      if (!node) return;
+      if (node.nodeType !== 1) node = node.parentElement;
+      var link = node && node.closest ? node.closest("a") : null;
+      if (!link) return;
+      var href = link.getAttribute("href") || "";
+      if (href !== "#callback" && !/#callback$/.test(href)) return;
+      if (!document.getElementById("callback")) return;
+      window.setTimeout(focusCallbackField, 280);
+    });
+    if (location.hash === "#callback") {
+      window.setTimeout(focusCallbackField, 80);
+    }
   }
 
   function setText(selector, value) {
@@ -535,6 +602,7 @@
   ready(function () {
     bindNav();
     bindOverviewVideo();
+    bindCallbackJumps();
     var start = window.SHOALS_CONFIG_READY || Promise.resolve(window.SHOALS_CONFIG || {});
     start.then(function (config) {
       fillTowns(config);

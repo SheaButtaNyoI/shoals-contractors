@@ -28,9 +28,25 @@ const HOME_TELS = Object.values(TRADE_ROUTES).map((item) => item.tel);
 const VIEWPORTS = [
   { name: "desktop-1440", width: 1440, height: 900 },
   { name: "tablet-768", width: 768, height: 1024 },
+  { name: "mobile-430", width: 430, height: 932 },
   { name: "mobile-390", width: 390, height: 844 },
+  { name: "mobile-375", width: 375, height: 667 },
   { name: "mobile-320", width: 320, height: 720 },
 ];
+const MAIN_TEL = "tel:+12568040061";
+const MAIN_DISPLAY = "(256) 804-0061";
+const CONVERSION_ROUTES = new Set([
+  "/",
+  "/mobile-home-setup/",
+  "/boat-docks/",
+  "/septic/",
+  "/water-wells/",
+  "/wildlife-removal/",
+  "/faq/",
+  "/for-contractors/",
+  "/privacy/",
+  "/terms/",
+]);
 const PHONE_DISCLAIMER =
   "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.";
 const HOME_H1 = "Find Independent Local Contractors in Lauderdale & Colbert Counties";
@@ -310,6 +326,9 @@ for (const vp of VIEWPORTS) {
     }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
+    if ((route === "/" || route === "/faq/" || route === "/for-contractors/" || route === "/privacy/" || route === "/terms/") && !metrics.telLinks.includes(MAIN_TEL)) {
+      failures.push(`${vp.name} ${route} missing main tel ${MAIN_TEL}`);
+    }
     if (metrics.telLinks.some((href) => !/^tel:\+1\d{10}$/.test(href || ""))) {
       failures.push(`${vp.name} ${route} invalid tel: link`);
     }
@@ -435,6 +454,100 @@ for (const vp of VIEWPORTS) {
     }
     if (route === "/" && metrics.title.length > 60) {
       failures.push(`${vp.name} home title longer than 60 characters`);
+    }
+    if (CONVERSION_ROUTES.has(route)) {
+      const conversion = await page.evaluate((expected) => {
+        const hero = document.querySelector(".hero-cta-row");
+        const heroCall = hero && hero.querySelector('a[href^="tel:"]');
+        const heroCallback = hero && [...hero.querySelectorAll("a")].find((a) => /#callback$/.test(a.getAttribute("href") || ""));
+        const sticky = document.querySelector(".sticky-bar");
+        const stickyStyle = sticky ? getComputedStyle(sticky) : null;
+        const stickyCall = sticky && sticky.querySelector('a[href^="tel:"]');
+        const stickyCallback = sticky && sticky.querySelector('a[href*="#callback"]');
+        const heroCallRect = heroCall ? heroCall.getBoundingClientRect() : null;
+        const heroCallbackRect = heroCallback ? heroCallback.getBoundingClientRect() : null;
+        const stickyRect = sticky ? sticky.getBoundingClientRect() : null;
+        const stickyCallRect = stickyCall ? stickyCall.getBoundingClientRect() : null;
+        const stickyCallbackRect = stickyCallback ? stickyCallback.getBoundingClientRect() : null;
+        return {
+          heroCallHref: heroCall ? heroCall.getAttribute("href") : "",
+          heroCallText: heroCall ? heroCall.textContent.trim() : "",
+          heroCallbackHref: heroCallback ? heroCallback.getAttribute("href") : "",
+          heroCallHeight: heroCallRect ? heroCallRect.height : 0,
+          heroCallbackHeight: heroCallbackRect ? heroCallbackRect.height : 0,
+          heroCallVisible: Boolean(heroCallRect && heroCallRect.bottom > 0 && heroCallRect.top < window.innerHeight && heroCallRect.height >= 47),
+          heroCallbackVisible: Boolean(heroCallbackRect && heroCallbackRect.bottom > 0 && heroCallbackRect.top < window.innerHeight && heroCallbackRect.height >= 47),
+          stickyDisplay: stickyStyle ? stickyStyle.display : "missing",
+          stickyCallHref: stickyCall ? stickyCall.getAttribute("href") : "",
+          stickyCallText: stickyCall ? stickyCall.textContent.trim() : "",
+          stickyCallbackText: stickyCallback ? stickyCallback.textContent.trim() : "",
+          stickyCallHeight: stickyCallRect ? stickyCallRect.height : 0,
+          stickyCallbackHeight: stickyCallbackRect ? stickyCallbackRect.height : 0,
+          stickyVisible: Boolean(stickyRect && stickyStyle && stickyStyle.display !== "none" && stickyRect.height > 40 && stickyRect.bottom <= window.innerHeight + 1),
+          expectedTel: expected.tel,
+          expectedDisplay: expected.display,
+        };
+      }, {
+        tel: TRADE_ROUTES[route] ? TRADE_ROUTES[route].tel : MAIN_TEL,
+        display: TRADE_ROUTES[route] ? TRADE_ROUTES[route].display : MAIN_DISPLAY,
+      });
+      if (conversion.heroCallHref !== conversion.expectedTel) {
+        failures.push(`${vp.name} ${route} hero call href ${conversion.heroCallHref} != ${conversion.expectedTel}`);
+      }
+      if (!conversion.heroCallText.includes(conversion.expectedDisplay)) {
+        failures.push(`${vp.name} ${route} hero call text missing ${conversion.expectedDisplay}`);
+      }
+      if (!/#callback$/.test(conversion.heroCallbackHref)) {
+        failures.push(`${vp.name} ${route} hero callback href mismatch: ${conversion.heroCallbackHref}`);
+      }
+      if (vp.width <= 430 || vp.width === 1440) {
+        if (!conversion.heroCallVisible) failures.push(`${vp.name} ${route} hero call CTA not above the fold`);
+        if (!conversion.heroCallbackVisible) failures.push(`${vp.name} ${route} hero callback CTA not above the fold`);
+      }
+      if (vp.width <= 768) {
+        if (!conversion.stickyVisible) failures.push(`${vp.name} ${route} sticky bar not visible`);
+        if (conversion.stickyCallHref !== conversion.expectedTel) {
+          failures.push(`${vp.name} ${route} sticky call href ${conversion.stickyCallHref} != ${conversion.expectedTel}`);
+        }
+        if (!conversion.stickyCallText.includes("Call") || !conversion.stickyCallText.includes(conversion.expectedDisplay)) {
+          failures.push(`${vp.name} ${route} sticky call text mismatch: ${conversion.stickyCallText}`);
+        }
+        if (conversion.stickyCallbackText !== "Request Callback") {
+          failures.push(`${vp.name} ${route} sticky callback text mismatch: ${conversion.stickyCallbackText}`);
+        }
+        if (conversion.stickyCallHeight < 47 || conversion.stickyCallbackHeight < 47) {
+          failures.push(`${vp.name} ${route} sticky buttons under 48px`);
+        }
+        await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        const footerClear = await page.evaluate(() => {
+          const sticky = document.querySelector(".sticky-bar");
+          const links = [...document.querySelectorAll(".site-footer a, .footer-nav a")];
+          const stickyTop = sticky ? sticky.getBoundingClientRect().top : window.innerHeight;
+          const covered = links.filter((link) => {
+            const rect = link.getBoundingClientRect();
+            return rect.height > 0 && rect.bottom > stickyTop + 1 && rect.top < window.innerHeight;
+          }).map((link) => (link.textContent || "").trim());
+          const submit = document.querySelector('form.callback-form button[type="submit"]');
+          let submitCovered = false;
+          if (submit) {
+            submit.scrollIntoView({ block: "center", behavior: "instant" });
+            const rect = submit.getBoundingClientRect();
+            submitCovered = rect.bottom > stickyTop + 1 && rect.top < stickyTop;
+          }
+          return { covered, submitCovered };
+        });
+        if (footerClear.covered.length) {
+          failures.push(`${vp.name} ${route} sticky bar covers footer links: ${footerClear.covered.join(", ")}`);
+        }
+        if (footerClear.submitCovered) {
+          failures.push(`${vp.name} ${route} sticky bar covers the form submit button`);
+        }
+        await page.evaluate(() => window.scrollTo(0, 0));
+      } else if (vp.width >= 1440) {
+        if (conversion.stickyDisplay !== "none") {
+          failures.push(`${vp.name} ${route} sticky bar should be hidden on desktop`);
+        }
+      }
     }
 
     for (const sample of metrics.contrastSamples) {
@@ -590,7 +703,7 @@ for (const vp of VIEWPORTS) {
     const phone = document.querySelector('.card a[href^="tel:"]');
     const mail = document.querySelector('a[href^="mailto:"]');
     const service = document.querySelector("a.card-link");
-    const cta = document.querySelector(".sticky-bar a");
+    const cta = document.querySelector(".sticky-bar a[href*='#callback']");
     [phone, mail, service, cta].forEach((el) => {
       el && el.addEventListener("click", (event) => event.preventDefault());
     });

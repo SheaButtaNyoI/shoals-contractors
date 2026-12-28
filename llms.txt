@@ -8,7 +8,7 @@ Using Shoals Contractors is free for homeowners. Shoals Contractors is not the c
 
 Service area: Lauderdale County and Colbert County, Alabama, including Florence, Muscle Shoals, Sheffield, Tuscumbia, Killen, Rogersville, Lexington, Cherokee, Leighton, Town Creek, Waterloo, and Greenhill, plus rural areas outside the towns. Town coverage lives as a compact strip on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`). There are no standalone town URLs.
 
-Contact: email info@shoalscontractors.com. There is no separate site-wide main phone line. Each service has its own local (256) line. Calls to those numbers are routed to an independent local contractor or to the referral line. Shoals Contractors is a referral service, not the contractor.
+Contact: email info@shoalscontractors.com. The site-wide referral line is (256) 804-0061. Each service also has its own local (256) line. Calls to those numbers are routed to an independent local contractor or to the referral line. Shoals Contractors is a referral service, not the contractor.
 
 - Mobile home set-up: (256) 588-9975
 - Boat docks: (256) 607-8224
