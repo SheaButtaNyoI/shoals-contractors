@@ -218,6 +218,8 @@ for (const vp of VIEWPORTS) {
       const visible = document.body.innerText.toLowerCase();
       const placeholders = document.body.innerText.includes("[NEED:") || document.body.innerText.includes("[PLACEHOLDER") || /\[[A-Z0-9 _:-]{3,}\]/.test(document.body.innerText)
         || visible.includes("coming soon")
+        || visible.includes("activating soon")
+        || visible.includes("arriving soon")
         || visible.includes("draft for legal review")
         || visible.includes("to be posted before launch")
         || visible.includes("not connected to an inbox yet");

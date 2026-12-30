@@ -661,6 +661,25 @@ def esc(text: str) -> str:
     )
 
 
+def live_main_phone_markup() -> str:
+    return (
+        f'<a href="tel:{MAIN_PHONE["tel"]}">{esc(MAIN_PHONE["display"])}</a><br>'
+        f'<span class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</span>'
+    )
+
+
+def live_trade_phone_markup(slug: str, call_label: str, *, compact: bool = False) -> str:
+    info = TRADE_PHONES[slug]
+    button = (
+        f'<a class="btn btn-primary" href="tel:{info["tel"]}">'
+        f"{esc(call_label)} {esc(info['display'])}</a>"
+    )
+    disclaimer = f'<span class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</span>'
+    if compact:
+        return f"{button}\n              {disclaimer}"
+    return f"<p>Call:</p>\n          {button}\n          {disclaimer}"
+
+
 def prefix(depth: int) -> str:
     return "./" if depth == 0 else "../"
 
@@ -878,7 +897,7 @@ def footer(
         <p>{esc(FOOTER_NOT_CONTRACTOR)}</p>
         <p>{esc(FOOTER_LICENSES)}</p>
         <div class="footer-contact">
-          <p>Phone: <span data-config="main-phone">Call (256) 804-0061 — or request a free callback below</span></p>
+          <p>Phone: <span data-config="main-phone">{live_main_phone_markup()}</span></p>
           <p>Email: <span data-config="email-link">{MAILTO_LINK}</span></p>
           <p class="footer-social">{FACEBOOK_LINK}</p>
           <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
@@ -1076,7 +1095,7 @@ def build_home() -> None:
             <h3>{esc(svc["card_h"])}</h3>
             <p>{esc(svc["card_p"])}</p>
             <div class="phone-slot" data-phone-slot="{svc["slug"]}" data-phone-compact data-call-label="Call">
-              <p class="phone-status">Call (256) 804-0061 — or request a free callback below</p>
+              {live_trade_phone_markup(svc["slug"], "Call", compact=True)}
             </div>
             <p><a class="card-link" href="./{svc["slug"]}/">{esc(svc["card_link"])}</a></p>
           </article>""")
@@ -1278,8 +1297,7 @@ def build_service(svc: dict) -> None:
 {hero_cta_row(TRADE_PHONES[slug]["tel"], TRADE_PHONES[slug]["display"], "#callback")}
         </div>
         <aside class="phone-slot" data-phone-slot="{slug}" data-call-label="{esc(svc["call_label"])}" aria-live="polite">
-          <p class="phone-status">Call (256) 804-0061 — or request a free callback below</p>
-          <a class="btn btn-primary" href="#callback">Request a call back</a>
+          {live_trade_phone_markup(slug, svc["call_label"])}
         </aside>
       </div>
     </section>
@@ -1454,7 +1472,7 @@ def build_privacy() -> None:
       <p><span data-config="entity">Shoals Contractors</span><br>
       Lauderdale &amp; Colbert counties, Alabama<br>
       <span data-config="email-link">{MAILTO_LINK}</span><br>
-      <span data-config="main-phone">Call (256) 804-0061 — or request a free callback below</span></p>
+      <span data-config="main-phone">{live_main_phone_markup()}</span></p>
       <div class="faq" id="faq">
         <h2>Privacy questions</h2>
         <details>
@@ -1529,7 +1547,7 @@ def build_terms() -> None:
       <p><span data-config="entity">Shoals Contractors</span><br>
       Lauderdale &amp; Colbert counties, Alabama<br>
       <span data-config="email-link">{MAILTO_LINK}</span><br>
-      <span data-config="main-phone">Call (256) 804-0061 — or request a free callback below</span></p>
+      <span data-config="main-phone">{live_main_phone_markup()}</span></p>
       <div class="faq" id="faq">
         <h2>Terms questions</h2>
         <details>
