@@ -22,6 +22,7 @@ HTML_PAGES = [
     ROOT / "wildlife-removal" / "index.html",
     ROOT / "faq" / "index.html",
     ROOT / "for-contractors" / "index.html",
+    ROOT / "directory" / "index.html",
     ROOT / "privacy" / "index.html",
     ROOT / "terms" / "index.html",
 ]
@@ -47,6 +48,7 @@ REFERRAL_SUBLINE = (
     "Referral only — Shoals Contractors connects homeowners with independent, third-party local "
     "contractors and does not perform work or hold a trade license."
 )
+MEMBERSHIP_APP_URL = "https://shoals-contractors-membership-4gzkbe.freebuff.site"
 CONSENT_CORE = (
     "I agree that Shoals Contractors and the independent local contractor(s) it refers my request to "
     "may contact me about my request at the phone number I provided, including by calls and text "
@@ -168,6 +170,7 @@ CANONICAL_ROUTES = [
     "/wildlife-removal/",
     "/faq/",
     "/for-contractors/",
+    "/directory/",
     "/privacy/",
     "/terms/",
 ]
@@ -186,6 +189,7 @@ MAIN_CALL_PAGES = [
     ROOT / "index.html",
     ROOT / "faq" / "index.html",
     ROOT / "for-contractors" / "index.html",
+    ROOT / "directory" / "index.html",
     ROOT / "privacy" / "index.html",
     ROOT / "terms" / "index.html",
 ]
@@ -347,7 +351,7 @@ def collect_url_candidates(text: str) -> list[str]:
     found.extend(re.findall(r"""["'](?:url|item|@id)["']\s*:\s*["']([^"']+)["']""", text))
     found.extend(re.findall(r"""<(?:loc)>(.*?)</(?:loc)>""", text))
     found.extend(re.findall(r"""\((https://shoalscontractors\.com[^)\s]*)\)""", text))
-    found.extend(re.findall(r"""["']((?:\./|\.\./)+(?:faq|for-contractors|privacy|terms|mobile-home-setup|boat-docks|septic|water-wells|wildlife-removal)[^"']*)["']""", text))
+    found.extend(re.findall(r"""["']((?:\./|\.\./)+(?:faq|for-contractors|directory|privacy|terms|mobile-home-setup|boat-docks|septic|water-wells|wildlife-removal)[^"']*)["']""", text))
     found.extend(re.findall(r"""["'](https://shoalscontractors\.com/[^"']+)["']""", text))
     return found
 
@@ -971,6 +975,18 @@ def main() -> int:
         fail(errors, "for-contractors/index.html must include the contact email")
     if "callback-form" not in contractors_html:
         fail(errors, "for-contractors/index.html must include the callback form")
+    if 'data-shoals-embed="join"' not in contractors_html or f"{MEMBERSHIP_APP_URL}/embed.js" not in contractors_html:
+        fail(errors, "for-contractors/index.html must embed the membership application")
+
+    directory_html = (ROOT / "directory" / "index.html").read_text(encoding="utf-8")
+    if 'rel="canonical" href="https://shoalscontractors.com/directory/"' not in directory_html:
+        fail(errors, "directory/index.html canonical must be https://shoalscontractors.com/directory/")
+    if "p=%2Fdirectory%2F" not in directory_html:
+        fail(errors, "directory/index.html GoatCounter pixel must use p=/directory/")
+    if 'data-shoals-embed="directory"' not in directory_html or f"{MEMBERSHIP_APP_URL}/embed.js" not in directory_html:
+        fail(errors, "directory/index.html must embed the member directory")
+    if 'href="../for-contractors/#membership"' not in directory_html:
+        fail(errors, "directory/index.html must link to the membership application")
 
     privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
@@ -1015,8 +1031,10 @@ def main() -> int:
 
     sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")
     url_count = sitemap.count("<url>")
-    if sitemap.count("<lastmod>2026-12-28</lastmod>") != url_count or url_count != 10:
-        fail(errors, "sitemap.xml must include lastmod 2026-12-28 on every URL")
+    if url_count != 11 or len(re.findall(r"<lastmod>\d{4}-\d{2}-\d{2}</lastmod>", sitemap)) != url_count:
+        fail(errors, "sitemap.xml must list 11 URLs, each with a lastmod date")
+    if sitemap.count("<lastmod>2026-12-30</lastmod>") != 2:
+        fail(errors, "sitemap.xml must set lastmod 2026-12-30 on for-contractors and directory")
     sitemap_locs = re.findall(r"<loc>(.*?)</loc>", sitemap)
     expected_locs = [
         "https://shoalscontractors.com/",
@@ -1027,6 +1045,7 @@ def main() -> int:
         "https://shoalscontractors.com/wildlife-removal/",
         "https://shoalscontractors.com/faq/",
         "https://shoalscontractors.com/for-contractors/",
+        "https://shoalscontractors.com/directory/",
         "https://shoalscontractors.com/privacy/",
         "https://shoalscontractors.com/terms/",
     ]

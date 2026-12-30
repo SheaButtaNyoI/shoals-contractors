@@ -12,6 +12,7 @@ Static referral hub for [shoalscontractors.com](https://shoalscontractors.com/).
 - `/wildlife-removal/`
 - `/faq/`
 - `/for-contractors/`
+- `/directory/`
 - `/privacy/`
 - `/terms/`
 - `/llms.txt`
@@ -20,6 +21,15 @@ Static referral hub for [shoalscontractors.com](https://shoalscontractors.com/).
 Town coverage lives as a compact service-area strip on the home page (`/#florence`, `/#muscle-shoals`, `/#killen`, `/#tuscumbia`, `/#sheffield`, `/#rogersville`, plus Lexington, Cherokee, Leighton, Town Creek, Waterloo, and Greenhill) and as town notes on each service page. There are no standalone town URLs.
 
 All asset, config, and page links use relative paths so the same files work on the GitHub Pages project preview and on the custom domain.
+
+## Membership app
+
+Contractor applications and the member directory run in the Shoals Contractors membership app at `https://shoals-contractors-membership-4gzkbe.freebuff.site`. Two pages embed it with `embed.js`:
+
+- `/for-contractors/` uses `data-shoals-embed="join"` for the four-step application.
+- `/directory/` uses `data-shoals-embed="directory"` for approved member listings with trade and town filters.
+
+The script adds a frame and resizes it to fit the content. Rebuild the HTML with `python3 scripts/build_pages.py` after changing the embed or page copy.
 
 ## Local preview
 

@@ -42,6 +42,7 @@ GOATCOUNTER_SCRIPT = (
     '  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" '
     'async src="https://gc.zgo.at/count.js"></script>'
 )
+MEMBERSHIP_APP_URL = "https://shoals-contractors-membership-4gzkbe.freebuff.site"
 GOATCOUNTER_CONFIG = """  <script>
     window.goatcounter = window.goatcounter || {};
     window.goatcounter.referrer = function () {
@@ -680,6 +681,10 @@ def live_trade_phone_markup(slug: str, call_label: str, *, compact: bool = False
     return f"<p>Call:</p>\n          {button}\n          {disclaimer}"
 
 
+def membership_embed(view: str) -> str:
+    return f'<script src="{MEMBERSHIP_APP_URL}/embed.js" data-shoals-embed="{view}" async></script>'
+
+
 def prefix(depth: int) -> str:
     return "./" if depth == 0 else "../"
 
@@ -912,6 +917,7 @@ def footer(
           <li><a href="{p}wildlife-removal/">Wildlife removal</a></li>
           <li><a href="{p}faq/">FAQ</a></li>
           <li><a href="{p}for-contractors/">For Contractors</a></li>
+          <li><a href="{p}directory/">Member Directory</a></li>
           <li><a href="{p}privacy/">Privacy Policy</a></li>
           <li><a href="{p}terms/">Terms of Use</a></li>
         </ul>
@@ -1763,6 +1769,7 @@ def build_contractors() -> None:
       <h1>For independent local contractors</h1>
       <p class="lede">Shoals Contractors routes Lauderdale and Colbert County homeowner inquiries for five specialty trades to independent local contractors. This page explains how that works and how to get in touch.</p>
 {hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
+      <p><a href="#membership">Apply for contractor membership online</a> — no payment today for signing up.</p>
       <h2>How homeowner inquiries are routed</h2>
       <p>Homeowners pick a trade, call that trade's local (256) line, or send the callback form. Calls and form requests are passed to independent local contractors for that trade. The contractor talks with the homeowner directly, sets their own price, and decides whether to take the job. Shoals Contractors does not perform the work and does not employ the contractors it refers to.</p>
       <h2>Trades on this site</h2>
@@ -1772,6 +1779,15 @@ def build_contractors() -> None:
       <p>{esc(PHONE_DISCLAIMER)}</p>
       <h2>License, insurance, and permit expectations</h2>
       <p>Homeowners are told to ask for the Alabama license, insurance, or permit that applies before they hire anyone. Depending on the trade, that can include AMHC certification for manufactured home installation, an AOWB license for septic work, an ADEM water well driller license, an ADCNR nuisance wildlife permit, or a TVA Section 26a permit for covered dock work. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Contractors remain responsible for their own licensing, insurance, permits, prices, schedule, and workmanship.</p>
+      <h2 id="membership">Contractor membership</h2>
+      <p>Apply online to join Shoals Contractors as a member contractor. Choose each trade you want as a separate membership, the towns you serve, and the license or permit you hold for each trade. We check every license before a listing goes live. There is no payment today for signing up.</p>
+      <p>Homeowners can browse current members in the <a href="../directory/">member directory</a>. Fees are set by trade and listed in the application.</p>
+      <div class="site-embed">
+        {membership_embed("join")}
+      </div>
+      <noscript>
+        <p>The membership application needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/">Open the membership application</a>.</p>
+      </noscript>
       <h2>Get in touch</h2>
       <p>Email <span data-config="email-link">{MAILTO_LINK}</span> or use the callback form. Say which trade you work in and which Lauderdale or Colbert County areas you serve.</p>
 {hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "#callback")}
@@ -1857,12 +1873,49 @@ def build_contractors() -> None:
     write(ROOT / "for-contractors" / "index.html", html)
 
 
+def build_directory() -> None:
+    inner = f"""{header(1, "directory", HOME_DISCLOSURE)}
+  <main id="main" class="section" tabindex="-1">
+    <div class="wrap">
+      <h1>Member directory</h1>
+      <p class="lede">Find independent local contractors in Lauderdale and Colbert counties who are Shoals Contractors members. Filter by trade and town, then call the contractor directly to ask about your job, their license or permit, and their price.</p>
+{hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
+      <h2 id="listings">Browse local contractors by trade and town</h2>
+      <p>Every listing is an approved Shoals Contractors member. Before you hire anyone, ask for the Alabama license, insurance, or permit that applies to your job. Shoals Contractors is an independent referral service, does not perform the work, and does not set prices.</p>
+      <div class="site-embed">
+        {membership_embed("directory")}
+      </div>
+      <noscript>
+        <p>The member directory needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/#/directory">Open the member directory</a>.</p>
+      </noscript>
+      <p>Are you a local contractor? <a href="../for-contractors/#membership">Apply for contractor membership online</a>.</p>
+    </div>
+  </main>
+{footer(1, "../#callback")}"""
+    html = page_shell(
+        1,
+        "Member Directory | Shoals Contractors",
+        "Browse independent local contractors in Lauderdale and Colbert counties, Alabama, by trade and town. Shoals Contractors is an independent referral service, not a licensed contractor.",
+        "https://shoalscontractors.com/directory/",
+        schema_block(
+            "https://shoalscontractors.com/directory/",
+            "Local contractor referral and quote matching",
+            [],
+            [("Home", "https://shoalscontractors.com/"), ("Member Directory", "https://shoalscontractors.com/directory/")],
+        ),
+        'data-trade="general" data-home="../"',
+        inner,
+    )
+    write(ROOT / "directory" / "index.html", html)
+
+
 def main() -> None:
     build_home()
     for svc in SERVICES:
         build_service(svc)
     build_faq()
     build_contractors()
+    build_directory()
     build_privacy()
     build_terms()
     build_404()

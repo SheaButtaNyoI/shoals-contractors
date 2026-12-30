@@ -13,6 +13,7 @@ const PAGES = [
   "/wildlife-removal/",
   "/faq/",
   "/for-contractors/",
+  "/directory/",
   "/privacy/",
   "/terms/",
   "/404.html",
@@ -44,6 +45,7 @@ const CONVERSION_ROUTES = new Set([
   "/wildlife-removal/",
   "/faq/",
   "/for-contractors/",
+  "/directory/",
   "/privacy/",
   "/terms/",
 ]);
@@ -328,7 +330,7 @@ for (const vp of VIEWPORTS) {
     }
     if (consoleErrors.length) failures.push(`${vp.name} ${route} console: ${consoleErrors.join(" | ")}`);
     if (metrics.telLinks.length === 0) failures.push(`${vp.name} ${route} missing live tel: links`);
-    if ((route === "/" || route === "/faq/" || route === "/for-contractors/" || route === "/privacy/" || route === "/terms/") && !metrics.telLinks.includes(MAIN_TEL)) {
+    if ((route === "/" || route === "/faq/" || route === "/for-contractors/" || route === "/directory/" || route === "/privacy/" || route === "/terms/") && !metrics.telLinks.includes(MAIN_TEL)) {
       failures.push(`${vp.name} ${route} missing main tel ${MAIN_TEL}`);
     }
     if (metrics.telLinks.some((href) => !/^tel:\+1\d{10}$/.test(href || ""))) {
@@ -417,7 +419,7 @@ for (const vp of VIEWPORTS) {
         failures.push(`${vp.name} home height ${homeLayout.height}px is not cleanly reduced`);
       }
     }
-    if (route === "/faq/" || route === "/for-contractors/") {
+    if (route === "/faq/" || route === "/for-contractors/" || route === "/directory/") {
       const extra = await page.evaluate(() => ({
         canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "",
         html: document.documentElement.outerHTML,

@@ -87,6 +87,7 @@
     if (/\/terms$/i.test(path) || /\/terms\//i.test(location.pathname || "")) return "terms";
     if (/\/faq$/i.test(path) || /\/faq\//i.test(location.pathname || "")) return "faq";
     if (/\/for-contractors$/i.test(path) || /\/for-contractors\//i.test(location.pathname || "")) return "for-contractors";
+    if (/\/directory$/i.test(path) || /\/directory\//i.test(location.pathname || "")) return "directory";
     if (/\/mobile-home-setup(\/|$)/i.test(path)) return "mobile-home-setup";
     if (/\/boat-docks(\/|$)/i.test(path)) return "boat-docks";
     if (/\/septic(\/|$)/i.test(path)) return "septic";
@@ -621,6 +622,10 @@
       }
       if (/for-contractors\/?$/.test(href)) {
         trackNav("for-contractors", place);
+        return;
+      }
+      if (/directory\/?$/.test(href)) {
+        trackNav("directory", place);
         return;
       }
       if (/#how-it-works$/.test(href)) {
