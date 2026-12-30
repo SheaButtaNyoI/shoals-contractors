@@ -45,7 +45,9 @@ Each of the five services, plus the main line, has `phone`, `phoneDisplay`, and 
 
 The five service lines are live local `(256)` numbers with `phoneActive: true`. The site-wide `mainPhone` is `(256) 804-0061` (`tel:+12568040061`) and is used on the homepage, FAQ, For Contractors, Privacy, Terms, and the mobile sticky bar on those pages. Trade pages keep their dedicated `(256)` Twilio numbers, which route to the same referral line.
 
-When a number is empty or `phoneActive` is `false`, the UI shows a callback prompt instead of a tap-to-call number.
+When a number is empty or `phoneActive` is `false`, the UI shows:
+
+> Call (256) 804-0061 — or request a free callback below
 
 Each live `(256)` button or number is shown with this disclaimer:
 
