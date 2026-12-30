@@ -47,7 +47,7 @@ The five service lines are live local `(256)` numbers with `phoneActive: true`. 
 
 When a number is empty or `phoneActive` is `false`, the UI shows:
 
-> Local (256) call line activating soon — request a free callback below
+> Call (256) 804-0061 — or request a free callback below
 
 Each live `(256)` button or number is shown with this disclaimer:
 
