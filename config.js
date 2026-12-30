@@ -31,7 +31,7 @@
     callRecordingEnabled: true,
     phoneDisclaimer: "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.",
     consentVersion: "2026-12-22-v2",
-    inactivePhoneMessage: "Local (256) call line activating soon — request a free callback below",
+    inactivePhoneMessage: "Call (256) 804-0061 — or request a free callback below",
     inactiveEmailMessage: "Email Shoals Contractors",
     inactiveMailMessage: "",
     inactiveEntityMessage: "Shoals Contractors",
