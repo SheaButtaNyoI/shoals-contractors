@@ -867,12 +867,16 @@ def main() -> int:
         lowered = html.lower()
         for phrase in (
             "coming soon",
+            "activating soon",
+            "arriving soon",
             "draft for legal review",
             "to be posted before launch",
             "not connected to an inbox yet",
         ):
             if phrase in lowered:
                 fail(errors, f"{page.relative_to(ROOT)} still contains placeholder copy: {phrase}")
+        if "activating soon" in lowered or "arriving soon" in lowered:
+            fail(errors, f"{page.relative_to(ROOT)} must contain zero activating soon or arriving soon phone-line copy")
         if "mailto:info@shoalscontractors.com" not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing mailto contact link")
         footer_match = re.search(r'<footer class="site-footer">.*?</footer>', html, flags=re.S)

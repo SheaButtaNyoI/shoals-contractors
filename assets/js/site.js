@@ -109,7 +109,7 @@
 
   function renderPhones(config) {
     var key = tradeKey();
-    var inactive = config.inactivePhoneMessage || "Local (256) call line activating soon — request a free callback below";
+    var inactive = config.inactivePhoneMessage || "Request a free callback below";
 
     document.querySelectorAll("[data-phone-slot]").forEach(function (el) {
       var slotKey = el.getAttribute("data-phone-slot") || key;
@@ -287,7 +287,7 @@
           });
           el.appendChild(makeDisclaimer(config));
         } else {
-          el.textContent = config.inactivePhoneMessage || "Local (256) call line activating soon — request a free callback below";
+          el.textContent = config.inactivePhoneMessage || "Request a free callback below";
         }
       }
     });
