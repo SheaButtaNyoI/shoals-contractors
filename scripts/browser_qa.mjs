@@ -441,13 +441,25 @@ for (const vp of VIEWPORTS) {
     if (route === "/septic/" && metrics.h1 !== SEPTIC_H1) {
       failures.push(`${vp.name} septic H1 mismatch: ${metrics.h1}`);
     }
+    if (route === "/terms/") {
+      const termsMeta = await page.evaluate(() => document.body.innerText);
+      if (!termsMeta.includes("December 31, 2026") || !/Effective date/i.test(termsMeta)) {
+        failures.push(`${vp.name} terms page missing Effective date December 31, 2026`);
+      }
+      if (!termsMeta.includes("Paid contractor memberships")) {
+        failures.push(`${vp.name} terms page missing paid contractor memberships section`);
+      }
+    }
     if (route === "/privacy/") {
       const privacyMeta = await page.evaluate(() => ({
         text: document.body.innerText,
         html: document.documentElement.outerHTML,
       }));
-      if (!privacyMeta.text.includes("December 28, 2026") || !/Last updated/i.test(privacyMeta.text)) {
-        failures.push(`${vp.name} privacy page missing Last updated December 28, 2026`);
+      if (!privacyMeta.text.includes("December 31, 2026") || !/Last updated/i.test(privacyMeta.text)) {
+        failures.push(`${vp.name} privacy page missing Last updated December 31, 2026`);
+      }
+      if (!privacyMeta.text.includes("Inbound calls to our automated receptionist/assistant may be recorded or transcribed")) {
+        failures.push(`${vp.name} privacy page missing call-recording disclosure`);
       }
       if (!privacyMeta.html.includes("privacy.microsoft.com/privacystatement")) {
         failures.push(`${vp.name} privacy page missing Microsoft Privacy Statement link`);

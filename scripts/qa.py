@@ -82,7 +82,12 @@ PRIVACY_CLAUSES = [
     "Global Privacy Control",
     "browser's cookie and storage controls",
     "Our pages load fonts from Google Fonts, so Google receives your IP address and browser information when a page loads.",
-    "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
+    "We keep homeowner form requests and call records for up to 24 months, and consent records for 4 years, then delete them. We keep unapproved contractor membership applications for up to 24 months, and we keep active member, billing, and contract records for the duration of the membership plus up to 7 years as needed for tax, accounting, and legal compliance.",
+    "Contractor membership applications:",
+    "Freebuff",
+    "Brevo",
+    "Stripe, Inc.",
+    "Contractor applicants and members may also email",
     "We do not sell your personal information for money to unrelated third parties. We share your request with independent local contractors so they can respond to you. Those contractors may pay us a flat advertising or referral fee. We do not share your information for their unrelated marketing.",
 ]
 TERMS_CLAUSES = [
@@ -95,6 +100,11 @@ TERMS_CLAUSES = [
     "including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice",
     "Consent is not a condition of any purchase. Message and data rates may apply.",
     "replying STOP to a text",
+    "Paid contractor memberships",
+    "operated by Shea Peden, an individual doing business as Shoals Contractors",
+    "Cancel Membership",
+    "100% refund",
+    "Assignment to successor entity.",
 ]
 EXPECTED_PHONES = {
     "mobile-home-setup": {"phone": "+12565889975", "phoneDisplay": "(256) 588-9975"},
@@ -103,13 +113,11 @@ EXPECTED_PHONES = {
     "water-wells": {"phone": "+12568183536", "phoneDisplay": "(256) 818-3536"},
     "wildlife-removal": {"phone": "+12568714073", "phoneDisplay": "(256) 871-4073"},
 }
-# Brand and personal-name checks use SHA-256 of lowercase phrases so this public
+# Brand checks use SHA-256 of lowercase phrases so this public
 # script never stores the blocked strings themselves.
 HASH_CHECKS = [
     (12, "b9037a2d96276a00c4efd6922c010f194b12501f56512f36c3dc755e8a5b3217", False),
     (13, "a6f2d9d76fb7dd46d72229abf1b62a494ee08a2ef0c08b88789f72b8ab6ca4c7", False),
-    (4, "ec2206809a1860d13839a867afd06127ccccae94e3565f652cc03441223f3f83", True),
-    (5, "32ee79062da2991d1221efae33a5fd1949c93a2d11ddefb87046cc840ad75ae0", True),
     (12, "1b91e546a22a12f4969ed24ca8b1aba0d857bbfc9dfe8d9b6549a1dc436c1637", False),
     (8, "80c6df31793527f6a648e782f267a9ad4597200058c040c28e4c3367cd75532c", False),
     (14, "cdd678b8b9e9f43be0427a813b63f38320bf73ab8f75e28bc3b3ce435b238ad1", False),
@@ -505,14 +513,16 @@ def main() -> int:
         fail(errors, "site-config.json facebookUrl must be the official Facebook Page URL")
     if FACEBOOK_URL not in config_js:
         fail(errors, "config.js missing official Facebook Page URL")
-    if config.get("effectiveDate") != "December 22, 2026":
-        fail(errors, "site-config.json effectiveDate must be December 22, 2026")
-    if "December 22, 2026" not in config_js:
+    if config.get("effectiveDate") != "December 31, 2026":
+        fail(errors, "site-config.json effectiveDate must be December 31, 2026")
+    if "December 31, 2026" not in config_js:
         fail(errors, "config.js missing effective date")
-    if config.get("privacyUpdatedDate") != "December 28, 2026":
-        fail(errors, "site-config.json privacyUpdatedDate must be December 28, 2026")
-    if "December 28, 2026" not in config_js or "December 28, 2026" not in assets_config_js:
-        fail(errors, "config files must include privacyUpdatedDate December 28, 2026")
+    if config.get("privacyUpdatedDate") != "December 31, 2026":
+        fail(errors, "site-config.json privacyUpdatedDate must be December 31, 2026")
+    if "December 31, 2026" not in config_js or "December 31, 2026" not in assets_config_js:
+        fail(errors, "config files must include privacyUpdatedDate December 31, 2026")
+    if config.get("callRecordingEnabled") is not True:
+        fail(errors, "callRecordingEnabled must stay true")
     if (config.get("general") or {}).get("formEndpoint") != "https://formspree.io/f/mpprodnv":
         fail(errors, "general formEndpoint must be the live Formspree URL")
     if "https://formspree.io/f/mpprodnv" not in config_js:
@@ -999,10 +1009,12 @@ def main() -> int:
 
     privacy_html = (ROOT / "privacy" / "index.html").read_text(encoding="utf-8")
     terms_html = (ROOT / "terms" / "index.html").read_text(encoding="utf-8")
-    if "December 28, 2026" not in privacy_html or "Last updated" not in privacy_html:
-        fail(errors, "privacy/index.html must show Last updated December 28, 2026")
-    if "December 22, 2026" not in terms_html:
-        fail(errors, "terms/index.html missing effective date December 22, 2026")
+    if "December 31, 2026" not in privacy_html or "Last updated" not in privacy_html:
+        fail(errors, "privacy/index.html must show Last updated December 31, 2026")
+    if "December 31, 2026" not in terms_html:
+        fail(errors, "terms/index.html missing effective date December 31, 2026")
+    if "Inbound calls to our automated receptionist/assistant may be recorded or transcribed" not in privacy_html:
+        fail(errors, "privacy/index.html must keep the call-recording disclosure")
     for legal, legal_html in (
         (ROOT / "privacy" / "index.html", privacy_html),
         (ROOT / "terms" / "index.html", terms_html),

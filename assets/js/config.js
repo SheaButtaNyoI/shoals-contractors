@@ -7,8 +7,8 @@
     siteName: "Shoals Contractors",
     canonicalOrigin: "https://shoalscontractors.com",
     copyrightYear: "2026",
-    effectiveDate: "December 22, 2026",
-    privacyUpdatedDate: "December 28, 2026",
+    effectiveDate: "December 31, 2026",
+    privacyUpdatedDate: "December 31, 2026",
     contactEmail: "info@shoalscontractors.com",
     facebookUrl: "https://www.facebook.com/profile.php?id=61598329942633",
     businessEntityName: "Shoals Contractors",
@@ -27,7 +27,7 @@
       clarityProjectId: "zzuglaebj2",
       metaPixelId: ""
     },
-    retentionPeriod: "We keep form requests and call records for up to 24 months, and consent records for 4 years, then delete them.",
+    retentionPeriod: "We keep homeowner form requests and call records for up to 24 months, and consent records for 4 years, then delete them. We keep unapproved contractor membership applications for up to 24 months, and we keep active member, billing, and contract records for the duration of the membership plus up to 7 years as needed for tax, accounting, and legal compliance.",
     callRecordingEnabled: true,
     phoneDisclaimer: "Calls to this number are routed to an independent local contractor or to our referral line. Shoals Contractors is a referral service, not the contractor.",
     consentVersion: "2026-12-22-v2",
@@ -35,7 +35,7 @@
     inactiveEmailMessage: "Email Shoals Contractors",
     inactiveMailMessage: "",
     inactiveEntityMessage: "Shoals Contractors",
-    inactiveEffectiveDateMessage: "December 22, 2026",
+    inactiveEffectiveDateMessage: "December 31, 2026",
     inactiveProviderMessage: "the provider that runs this part of the service, once connected",
     inactiveRetentionMessage: "only as long as needed for the purposes in this policy",
     towns: [
