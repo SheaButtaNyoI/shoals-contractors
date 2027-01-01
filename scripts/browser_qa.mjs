@@ -255,6 +255,10 @@ for (const vp of VIEWPORTS) {
       const pageSource = document.documentElement.outerHTML.toLowerCase();
       const blockedBrand = ["project", "crewai"].join("");
       const blockedBrandSpaced = ["project", "crew"].join(" ");
+      const freebuffHits = pageSource.split("freebuff.site").length - 1;
+      const joinEmbed = document.querySelector('script[data-shoals-embed="join"]');
+      const directoryEmbedLive = Boolean(document.querySelector('script[data-shoals-embed="directory"]'));
+      const joinNoscript = document.documentElement.outerHTML;
       const contrastSamples = [];
       const nodes = [h1, document.querySelector(".hero-subline"), document.querySelector(".phone-disclaimer"), document.querySelector(".consent label"), document.querySelector(".legal-caps"), facebookLink, document.querySelector("#how-it-works .kicker"), document.querySelector("#how-it-works h2"), document.querySelector("#how-it-works .video-copy p"), document.querySelector(".video-play-badge")].filter(Boolean);
       for (const el of nodes) {
@@ -304,6 +308,10 @@ for (const vp of VIEWPORTS) {
         facebookText: facebookLink ? facebookLink.textContent.trim() : "",
         facebookTarget: facebookLink ? facebookLink.getAttribute("target") : "",
         facebookRel: facebookLink ? facebookLink.getAttribute("rel") : "",
+        freebuffHits,
+        joinEmbedSrc: joinEmbed ? joinEmbed.getAttribute("src") || "" : "",
+        directoryEmbedLive,
+        joinNoscript,
       };
     }, { disclaimer: PHONE_DISCLAIMER, fields: ATTRIBUTION_FIELDS });
 
@@ -324,6 +332,20 @@ for (const vp of VIEWPORTS) {
     }
     if (metrics.blockedBrandHits !== 0 || metrics.blockedBrandSpacedHits !== 0) {
       failures.push(`${vp.name} ${route} blocked brand mention count must be 0`);
+    }
+    if (metrics.freebuffHits !== 0) {
+      failures.push(`${vp.name} ${route} must contain zero freebuff.site URLs`);
+    }
+    if (route === "/for-contractors/") {
+      if (metrics.joinEmbedSrc !== "https://members.shoalscontractors.com/embed.js") {
+        failures.push(`${vp.name} for-contractors join embed src mismatch: ${metrics.joinEmbedSrc}`);
+      }
+      if (!metrics.joinNoscript.includes('href="https://members.shoalscontractors.com/#/join"')) {
+        failures.push(`${vp.name} for-contractors noscript fallback must open the membership join URL`);
+      }
+    }
+    if (route === "/directory/" && metrics.directoryEmbedLive) {
+      failures.push(`${vp.name} directory must keep the live member directory embed paused`);
     }
     if (metrics.facebookHref !== "https://www.facebook.com/profile.php?id=61598329942633" || metrics.facebookText !== "Facebook" || metrics.facebookTarget !== "_blank" || metrics.facebookRel !== "noopener noreferrer") {
       failures.push(`${vp.name} ${route} footer Facebook link missing or altered`);
