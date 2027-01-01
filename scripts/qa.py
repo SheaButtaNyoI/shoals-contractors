@@ -983,8 +983,17 @@ def main() -> int:
         fail(errors, "directory/index.html canonical must be https://shoalscontractors.com/directory/")
     if "p=%2Fdirectory%2F" not in directory_html:
         fail(errors, "directory/index.html GoatCounter pixel must use p=/directory/")
-    if 'data-shoals-embed="directory"' not in directory_html or f"{MEMBERSHIP_APP_URL}/embed.js" not in directory_html:
-        fail(errors, "directory/index.html must embed the member directory")
+    directory_live = re.sub(r"<!--.*?-->", "", directory_html, flags=re.S)
+    if 'data-shoals-embed="directory"' in directory_live or (
+        f"{MEMBERSHIP_APP_URL}/embed.js" in directory_live and 'data-shoals-embed="join"' not in directory_live
+    ):
+        fail(errors, "directory/index.html must not load the empty member directory embed")
+    if "Founding Member Directory Opening Soon" not in directory_html:
+        fail(errors, "directory/index.html must show the founding member opening-soon headline")
+    if "Apply to Claim Your Position as a Contractor" not in directory_html:
+        fail(errors, "directory/index.html must include the founding contractor application CTA")
+    if 'data-shoals-embed="directory"' not in directory_html:
+        fail(errors, "directory/index.html must leave a comment noting where the directory embed can be re-enabled")
     if 'href="../for-contractors/#membership"' not in directory_html:
         fail(errors, "directory/index.html must link to the membership application")
 

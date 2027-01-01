@@ -1875,27 +1875,43 @@ def build_contractors() -> None:
 
 def build_directory() -> None:
     inner = f"""{header(1, "directory", HOME_DISCLOSURE)}
-  <main id="main" class="section" tabindex="-1">
+  <main id="main" class="section directory-page" tabindex="-1">
     <div class="wrap">
       <h1>Member directory</h1>
-      <p class="lede">Find independent local contractors in Lauderdale and Colbert counties who are Shoals Contractors members. Filter by trade and town, then call the contractor directly to ask about your job, their license or permit, and their price.</p>
+      <p class="lede">Shoals Contractors is onboarding founding independent local contractors across Lauderdale and Colbert counties. Approved founding members will be listed here once verified.</p>
 {hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
-      <h2 id="listings">Browse local contractors by trade and town</h2>
-      <p>Every listing is an approved Shoals Contractors member. Before you hire anyone, ask for the Alabama license, insurance, or permit that applies to your job. Shoals Contractors is an independent referral service, does not perform the work, and does not set prices.</p>
-      <div class="site-embed">
-        {membership_embed("directory")}
-      </div>
-      <noscript>
-        <p>The member directory needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/#/directory">Open the member directory</a>.</p>
-      </noscript>
-      <p>Are you a local contractor? <a href="../for-contractors/#membership">Apply for contractor membership online</a>.</p>
+      <article class="card directory-soon-card" id="listings">
+        <p class="kicker">Lauderdale &amp; Colbert counties</p>
+        <h2>Founding Member Directory Opening Soon</h2>
+        <p>Shoals Contractors is onboarding founding independent local contractors across Lauderdale and Colbert counties for Mobile Home Set-Up, Boat Docks, Septic, Water Wells, and Wildlife Removal. Approved founding members will be listed here once verified. There are no public member listings on this page yet.</p>
+        <div class="directory-soon-actions">
+          <a class="btn btn-primary directory-apply-cta" href="../for-contractors/#membership">Apply to Claim Your Position as a Contractor</a>
+        </div>
+        <div class="directory-homeowner">
+          <p>Need a contractor right now? Call the referral line or request a callback.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="tel:{MAIN_PHONE["tel"]}">Call {esc(MAIN_PHONE["display"])}</a>
+            <a class="btn btn-secondary" href="../#callback">Request Callback</a>
+            <p class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</p>
+          </div>
+        </div>
+      </article>
+      <!--
+        Live Freebuff directory embed is paused until the first real founding member is approved.
+        Re-enable it here by restoring:
+        <div class="site-embed">
+          <script src="{MEMBERSHIP_APP_URL}/embed.js" data-shoals-embed="directory" async></script>
+        </div>
+        and the noscript fallback that opens {MEMBERSHIP_APP_URL}/#/directory.
+        Keep the /for-contractors/ join embed (data-shoals-embed="join") unchanged.
+      -->
     </div>
   </main>
 {footer(1, "../#callback")}"""
     html = page_shell(
         1,
         "Member Directory | Shoals Contractors",
-        "Browse independent local contractors in Lauderdale and Colbert counties, Alabama, by trade and town. Shoals Contractors is an independent referral service, not a licensed contractor.",
+        "The Shoals Contractors founding member directory for Lauderdale and Colbert counties is opening soon. Approved independent local contractors will be listed here once verified. This is an independent referral service, not a licensed contractor.",
         "https://shoalscontractors.com/directory/",
         schema_block(
             "https://shoalscontractors.com/directory/",
@@ -1903,7 +1919,7 @@ def build_directory() -> None:
             [],
             [("Home", "https://shoalscontractors.com/"), ("Member Directory", "https://shoalscontractors.com/directory/")],
         ),
-        'data-trade="general" data-home="../"',
+        'data-trade="general" data-home="../" data-page="directory"',
         inner,
     )
     write(ROOT / "directory" / "index.html", html)
