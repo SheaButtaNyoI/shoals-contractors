@@ -217,8 +217,8 @@
     var year = filled(config.copyrightYear) ? config.copyrightYear : "2026";
     var email = filled(config.contactEmail) ? config.contactEmail : (config.inactiveEmailMessage || "Email Shoals Contractors");
     var mail = filled(config.mailingAddress) ? config.mailingAddress : "";
-    var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "December 22, 2026");
-    var privacyUpdated = filled(config.privacyUpdatedDate) ? config.privacyUpdatedDate : "December 28, 2026";
+    var effective = filled(config.effectiveDate) ? config.effectiveDate : (config.inactiveEffectiveDateMessage || "December 31, 2026");
+    var privacyUpdated = filled(config.privacyUpdatedDate) ? config.privacyUpdatedDate : "December 31, 2026";
     var formProvider = filled(config.formProvider) ? config.formProvider : (config.inactiveProviderMessage || "the form provider, once connected");
     var callProvider = filled(config.callTrackingProvider) ? config.callTrackingProvider : (config.inactiveProviderMessage || "the phone provider, once connected");
     var analytics = filled(config.analyticsProvider)

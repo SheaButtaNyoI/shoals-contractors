@@ -102,8 +102,8 @@ FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61598329942633"
 FACEBOOK_LINK = (
     f'<a href="{FACEBOOK_URL}" target="_blank" rel="noopener noreferrer">Facebook</a>'
 )
-EFFECTIVE_DATE = "December 22, 2026"
-PRIVACY_UPDATED_DATE = "December 28, 2026"
+EFFECTIVE_DATE = "December 31, 2026"
+PRIVACY_UPDATED_DATE = "December 31, 2026"
 FORMSPREE_ENDPOINT = "https://formspree.io/f/mpprodnv"
 MAILTO_LINK = f'<a href="mailto:{CONTACT_EMAIL}">{CONTACT_EMAIL}</a>'
 HOME_TITLE = "Shoals Contractors | Lauderdale & Colbert Referrals"
@@ -144,8 +144,10 @@ NOT_FOUND_BOOT_SCRIPT = """  <script>
     })();
   </script>"""
 RETENTION_COPY = (
-    "We keep form requests and call records for up to 24 months, and consent records for 4 years, "
-    "then delete them."
+    "We keep homeowner form requests and call records for up to 24 months, and consent records for 4 years, "
+    "then delete them. We keep unapproved contractor membership applications for up to 24 months, and we keep "
+    "active member, billing, and contract records for the duration of the membership plus up to 7 years as needed "
+    "for tax, accounting, and legal compliance."
 )
 SHARE_COPY = (
     "We do not sell your personal information for money to unrelated third parties. We share your "
@@ -195,7 +197,9 @@ PRIVACY_CHOICES_COPY = (
     "your browser's cookie and storage controls to clear session storage, install the Google "
     "Analytics opt-out browser add-on, and turn on Do Not Track or Global Privacy Control. When "
     "those privacy signals are on, optional analytics and advertising scripts stay off. Contact "
-    "us at {email} or through the service phone numbers listed on this site."
+    "us at {email} or through the service phone numbers listed on this site. "
+    "Contractor applicants and members may also email {email} to request access to, correction of, "
+    "or deletion of their application data (subject to records we must retain for billing, tax, or legal compliance)."
 )
 
 TOWNS = [
@@ -1441,6 +1445,7 @@ def build_privacy() -> None:
         <li><strong>Information from phone calls:</strong> your phone number, the date and time of the call, how long it lasted, and which service number you called. <span data-recording-copy>Inbound calls to our automated receptionist/assistant may be recorded or transcribed to help handle the caller's referral request and route project details accurately.</span></li>
         <li><strong>Website information:</strong> {esc(ANALYTICS_COLLECT_COPY)}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
+        <li><strong>Contractor membership applications:</strong> If you apply for a paid contractor membership on this site, we collect your business name, contact name, phone number, email address, trade category, service area, licensing or insurance details you submit, selected plan tier, and any notes you include in your application.</li>
       </ul>
       <p>Please don't send sensitive information, such as payment details or Social Security numbers, through our forms. We don't ask for payment.</p>
       <h2>How we use it</h2>
@@ -1450,6 +1455,7 @@ def build_privacy() -> None:
         <li>To count and review calls and requests, so we know which services homeowners use.</li>
         <li>To keep a record of consent when you submit a form.</li>
         <li>To prevent spam and misuse of the site.</li>
+        <li>To review contractor membership applications, send application confirmation and administrative emails via <a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a>, verify trade eligibility, and manage active contractor memberships and billing.</li>
       </ul>
       <h2>Who we share it with</h2>
       <ul class="list-plain">
@@ -1459,6 +1465,7 @@ def build_privacy() -> None:
         <li><strong>GitHub Pages / GitHub, Inc.</strong> hosts this website. GitHub Pages (GitHub, Inc.) receives standard hosting logs.</li>
         <li><strong>GoatCounter and optional analytics:</strong> {ANALYTICS_SHARE_HTML}</li>
         <li><strong>Google Fonts:</strong> {esc(GOOGLE_FONTS_COPY)}</li>
+        <li><strong>Membership application, email, and payment infrastructure:</strong> Contractor membership applications are hosted and stored through <strong>Freebuff</strong>, and confirmation and administrative emails are delivered through <strong>Brevo</strong> via <a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a>. If you become a paid member, payment processing is handled by our third-party payment processor (such as Stripe, Inc.); Shoals Contractors does not store raw payment card numbers.</li>
         <li><strong>When required by law,</strong> or to protect our rights or the safety of others.</li>
       </ul>
       <p>{esc(SHARE_COPY)}</p>
@@ -1535,6 +1542,26 @@ def build_terms() -> None:
       <p>We don't guarantee that a contractor will be available, will contact you within a certain time, or will take your job. We don't guarantee any contractor's work. You are responsible for deciding whether to hire a contractor, checking their license, certification, or permit, and agreeing on price and scope directly with them.</p>
       <h2>Price information</h2>
       <p>Any price ranges on this site come from published secondary sources and are for general information only. They are not quotes. Only the contractor can give you a price for your job.</p>
+      <h2>Paid contractor memberships</h2>
+      <p>Shoals Contractors (operated by Shea Peden, an individual doing business as Shoals Contractors) offers paid advertising and lead-routing memberships for independent local contractors ($499–$799 per month or $5,988–$9,588 per year per trade, depending on the selected trade and plan).</p>
+      <p><strong>Application and approval.</strong> Submitting a contractor membership application on this site does not create a binding membership or guarantee slot availability. Membership begins only after Shoals Contractors confirms availability in writing, verifies your trade scope, receives your signed Contractor Agreement (including proof of any required Alabama trade license and general liability insurance), and confirms initial payment. We may decline any application at our discretion.</p>
+      <p><strong>No guarantee of lead volume or revenue.</strong> Membership fees pay for directory placement and call/form routing availability for your selected trade and service area. Shoals Contractors does not guarantee a specific number of calls, callback requests, estimates, or booked jobs.</p>
+      <p><strong>Exclusivity.</strong> While your membership is active and in good standing, Shoals Contractors will route paid homeowner calls and callback requests for your selected trade within Lauderdale and Colbert counties exclusively to your business. Exclusivity ends immediately upon cancellation, non-payment, suspension, or lapse of required licensing or insurance, at which point Shoals Contractors may reassign the trade slot. Membership grants no ownership interest in shoalscontractors.com, its website content, ad accounts, or any (256) tracking phone numbers, all of which remain the sole property of Shoals Contractors.</p>
+      <p><strong>Renewal terms.</strong></p>
+      <ul class="list-plain">
+        <li><strong>Monthly memberships ($499–$799/mo):</strong> Renew automatically each month on your billing anniversary unless canceled at least <strong>5 business days</strong> before the next billing date.</li>
+        <li><strong>Annual memberships ($5,988–$9,588/yr):</strong> Annual memberships do <strong>not</strong> auto-renew. We will send you a renewal notice and invoice at least <strong>30 days</strong> before your annual term expires; your membership renews only if you approve and pay the renewal invoice.</li>
+        <li><strong>Price changes:</strong> We will give you at least <strong>30 days' advance email notice</strong> before any membership rate change takes effect on a future renewal cycle.</li>
+      </ul>
+      <p><strong>Cancellation policy.</strong> You may cancel at any time by emailing <a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a> with the subject line <strong>"Cancel Membership"</strong> (or via your billing portal link, if provided) at least <strong>5 business days</strong> before your next monthly billing date. We will confirm your cancellation by email. Your listing and call/form routing remain active through the end of your current paid billing period, after which routing stops and no further charges occur. We may suspend or terminate a membership immediately for non-payment, misrepresentation, lapsed required licensing/insurance, or unlawful telemarketing practices.</p>
+      <p><strong>Refund policy.</strong></p>
+      <ul class="list-plain">
+        <li><strong>Pre-activation cooling-off period:</strong> If you cancel in writing within <strong>3 business days</strong> of initial payment and before call/form routing is activated for your business, you will receive a <strong>100% refund</strong>.</li>
+        <li><strong>Monthly memberships:</strong> Once a monthly billing period begins and routing is active, monthly fees are non-refundable and partial months are not prorated.</li>
+        <li><strong>Annual memberships:</strong> Once an annual term begins and routing is active, annual fees are non-refundable for the remainder of the term, <strong>except</strong> that if Shoals Contractors discontinues your trade category or terminates your membership without cause, we will issue a <strong>pro-rata refund</strong> for all unused full months within <strong>15 business days</strong>.</li>
+        <li><strong>Billing disputes:</strong> Please contact <a href="mailto:info@shoalscontractors.com">info@shoalscontractors.com</a> within 15 days of any billing question so we can resolve it promptly before initiating a payment dispute.</li>
+      </ul>
+      <p><strong>Assignment to successor entity.</strong> Shoals Contractors may assign any contractor membership agreement, upon written notice and without requiring prior consent, to a limited liability company or other business entity formed and majority-owned or controlled by Shea Peden that assumes prospective obligations under these terms.</p>
       <h2>Consent to be contacted</h2>
       <p>By submitting a form and checking the consent box, you agree that Shoals Contractors and the independent local contractor(s) it refers your request to may contact you about your request at the phone number you provided, including by calls and text messages, which may be sent using automated technology or an artificial or prerecorded voice. Consent is not a condition of any purchase. Message and data rates may apply. You can revoke consent at any time by any reasonable means, including replying STOP to a text. You confirm that you have read the <a href="../privacy/">Privacy Policy</a> and agree to these Terms of Use.</p>
       <h2>Acceptable use</h2>
@@ -1875,27 +1902,43 @@ def build_contractors() -> None:
 
 def build_directory() -> None:
     inner = f"""{header(1, "directory", HOME_DISCLOSURE)}
-  <main id="main" class="section" tabindex="-1">
+  <main id="main" class="section directory-page" tabindex="-1">
     <div class="wrap">
       <h1>Member directory</h1>
-      <p class="lede">Find independent local contractors in Lauderdale and Colbert counties who are Shoals Contractors members. Filter by trade and town, then call the contractor directly to ask about your job, their license or permit, and their price.</p>
+      <p class="lede">Shoals Contractors is onboarding founding independent local contractors across Lauderdale and Colbert counties. Approved founding members will be listed here once verified.</p>
 {hero_cta_row(MAIN_PHONE["tel"], MAIN_PHONE["display"], "../#callback")}
-      <h2 id="listings">Browse local contractors by trade and town</h2>
-      <p>Every listing is an approved Shoals Contractors member. Before you hire anyone, ask for the Alabama license, insurance, or permit that applies to your job. Shoals Contractors is an independent referral service, does not perform the work, and does not set prices.</p>
-      <div class="site-embed">
-        {membership_embed("directory")}
-      </div>
-      <noscript>
-        <p>The member directory needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/#/directory">Open the member directory</a>.</p>
-      </noscript>
-      <p>Are you a local contractor? <a href="../for-contractors/#membership">Apply for contractor membership online</a>.</p>
+      <article class="card directory-soon-card" id="listings">
+        <p class="kicker">Lauderdale &amp; Colbert counties</p>
+        <h2>Founding Member Directory Opening Soon</h2>
+        <p>Shoals Contractors is onboarding founding independent local contractors across Lauderdale and Colbert counties for Mobile Home Set-Up, Boat Docks, Septic, Water Wells, and Wildlife Removal. Approved founding members will be listed here once verified. There are no public member listings on this page yet.</p>
+        <div class="directory-soon-actions">
+          <a class="btn btn-primary directory-apply-cta" href="../for-contractors/#membership">Apply to Claim Your Position as a Contractor</a>
+        </div>
+        <div class="directory-homeowner">
+          <p>Need a contractor right now? Call the referral line or request a callback.</p>
+          <div class="hero-cta-row">
+            <a class="btn btn-primary" href="tel:{MAIN_PHONE["tel"]}">Call {esc(MAIN_PHONE["display"])}</a>
+            <a class="btn btn-secondary" href="../#callback">Request Callback</a>
+            <p class="phone-disclaimer">{esc(PHONE_DISCLAIMER)}</p>
+          </div>
+        </div>
+      </article>
+      <!--
+        Live Freebuff directory embed is paused until the first real founding member is approved.
+        Re-enable it here by restoring:
+        <div class="site-embed">
+          <script src="{MEMBERSHIP_APP_URL}/embed.js" data-shoals-embed="directory" async></script>
+        </div>
+        and the noscript fallback that opens {MEMBERSHIP_APP_URL}/#/directory.
+        Keep the /for-contractors/ join embed (data-shoals-embed="join") unchanged.
+      -->
     </div>
   </main>
 {footer(1, "../#callback")}"""
     html = page_shell(
         1,
         "Member Directory | Shoals Contractors",
-        "Browse independent local contractors in Lauderdale and Colbert counties, Alabama, by trade and town. Shoals Contractors is an independent referral service, not a licensed contractor.",
+        "The Shoals Contractors founding member directory for Lauderdale and Colbert counties is opening soon. Approved independent local contractors will be listed here once verified. This is an independent referral service, not a licensed contractor.",
         "https://shoalscontractors.com/directory/",
         schema_block(
             "https://shoalscontractors.com/directory/",
@@ -1903,7 +1946,7 @@ def build_directory() -> None:
             [],
             [("Home", "https://shoalscontractors.com/"), ("Member Directory", "https://shoalscontractors.com/directory/")],
         ),
-        'data-trade="general" data-home="../"',
+        'data-trade="general" data-home="../" data-page="directory"',
         inner,
     )
     write(ROOT / "directory" / "index.html", html)

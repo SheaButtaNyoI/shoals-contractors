@@ -24,10 +24,9 @@ All asset, config, and page links use relative paths so the same files work on t
 
 ## Membership app
 
-Contractor applications and the member directory run in the Shoals Contractors membership app at `https://shoals-contractors-membership-4gzkbe.freebuff.site`. Two pages embed it with `embed.js`:
+Contractor applications run in the Shoals Contractors membership app at `https://shoals-contractors-membership-4gzkbe.freebuff.site`. `/for-contractors/` embeds it with `embed.js` and `data-shoals-embed="join"` for the four-step application.
 
-- `/for-contractors/` uses `data-shoals-embed="join"` for the four-step application.
-- `/directory/` uses `data-shoals-embed="directory"` for approved member listings with trade and town filters.
+`/directory/` currently shows a founding-member opening-soon card instead of the live directory embed, because no founding member has been approved yet. An HTML comment on that page marks where `data-shoals-embed="directory"` can be restored after the first real member is verified.
 
 The script adds a frame and resizes it to fit the content. Rebuild the HTML with `python3 scripts/build_pages.py` after changing the embed or page copy.
 
