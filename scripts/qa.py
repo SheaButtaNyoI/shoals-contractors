@@ -48,7 +48,7 @@ REFERRAL_SUBLINE = (
     "Referral only — Shoals Contractors connects homeowners with independent, third-party local "
     "contractors and does not perform work or hold a trade license."
 )
-MEMBERSHIP_APP_URL = "https://shoals-contractors-membership-4gzkbe.freebuff.site"
+MEMBERSHIP_APP_URL = "https://members.shoalscontractors.com"
 CONSENT_CORE = (
     "I agree that Shoals Contractors and the independent local contractor(s) it refers my request to "
     "may contact me about my request at the phone number I provided, including by calls and text "
@@ -891,6 +891,8 @@ def main() -> int:
                 fail(errors, f"{page.relative_to(ROOT)} still contains placeholder copy: {phrase}")
         if "activating soon" in lowered or "arriving soon" in lowered:
             fail(errors, f"{page.relative_to(ROOT)} must contain zero activating soon or arriving soon phone-line copy")
+        if "freebuff.site" in html.lower():
+            fail(errors, f"{rel} must contain zero freebuff.site URLs")
         if "mailto:info@shoalscontractors.com" not in html:
             fail(errors, f"{page.relative_to(ROOT)} missing mailto contact link")
         footer_match = re.search(r'<footer class="site-footer">.*?</footer>', html, flags=re.S)
@@ -987,6 +989,10 @@ def main() -> int:
         fail(errors, "for-contractors/index.html must include the callback form")
     if 'data-shoals-embed="join"' not in contractors_html or f"{MEMBERSHIP_APP_URL}/embed.js" not in contractors_html:
         fail(errors, "for-contractors/index.html must embed the membership application")
+    if f"{MEMBERSHIP_APP_URL}/#/join" not in contractors_html:
+        fail(errors, "for-contractors/index.html noscript fallback must open the membership join URL")
+    if MEMBERSHIP_APP_URL != "https://members.shoalscontractors.com":
+        fail(errors, "membership app URL must be https://members.shoalscontractors.com")
 
     directory_html = (ROOT / "directory" / "index.html").read_text(encoding="utf-8")
     if 'rel="canonical" href="https://shoalscontractors.com/directory/"' not in directory_html:
@@ -1004,6 +1010,8 @@ def main() -> int:
         fail(errors, "directory/index.html must include the founding contractor application CTA")
     if 'data-shoals-embed="directory"' not in directory_html:
         fail(errors, "directory/index.html must leave a comment noting where the directory embed can be re-enabled")
+    if f"{MEMBERSHIP_APP_URL}/embed.js" not in directory_html or f"{MEMBERSHIP_APP_URL}/#/directory" not in directory_html:
+        fail(errors, "directory/index.html paused restore snippet must use the live membership app URL")
     if 'href="../for-contractors/#membership"' not in directory_html:
         fail(errors, "directory/index.html must link to the membership application")
 
@@ -1126,6 +1134,10 @@ def main() -> int:
     if ".video-play-btn" not in css or ".video-card" not in css:
         fail(errors, "CSS must style the overview video card and play button")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    if MEMBERSHIP_APP_URL not in readme:
+        fail(errors, "README.md must document the live membership app URL")
+    if "freebuff.site" in readme.lower():
+        fail(errors, "README.md must contain zero freebuff.site URLs")
     if "`video_play`" not in readme or "`video_complete`" not in readme:
         fail(errors, "README.md must document video_play and video_complete events")
     for needle in (

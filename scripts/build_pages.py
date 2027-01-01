@@ -42,7 +42,7 @@ GOATCOUNTER_SCRIPT = (
     '  <script data-goatcounter="https://shoalscontractors.goatcounter.com/count" '
     'async src="https://gc.zgo.at/count.js"></script>'
 )
-MEMBERSHIP_APP_URL = "https://shoals-contractors-membership-4gzkbe.freebuff.site"
+MEMBERSHIP_APP_URL = "https://members.shoalscontractors.com"
 GOATCOUNTER_CONFIG = """  <script>
     window.goatcounter = window.goatcounter || {};
     window.goatcounter.referrer = function () {
@@ -1813,7 +1813,7 @@ def build_contractors() -> None:
         {membership_embed("join")}
       </div>
       <noscript>
-        <p>The membership application needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/">Open the membership application</a>.</p>
+        <p>The membership application needs JavaScript to load. <a href="{MEMBERSHIP_APP_URL}/#/join">Open the membership application</a>.</p>
       </noscript>
       <h2>Get in touch</h2>
       <p>Email <span data-config="email-link">{MAILTO_LINK}</span> or use the callback form. Say which trade you work in and which Lauderdale or Colbert County areas you serve.</p>

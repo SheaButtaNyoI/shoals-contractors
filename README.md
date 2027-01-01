@@ -24,9 +24,9 @@ All asset, config, and page links use relative paths so the same files work on t
 
 ## Membership app
 
-Contractor applications run in the Shoals Contractors membership app at `https://shoals-contractors-membership-4gzkbe.freebuff.site`. `/for-contractors/` embeds it with `embed.js` and `data-shoals-embed="join"` for the four-step application.
+Contractor applications run in the Shoals Contractors membership app at `https://members.shoalscontractors.com`. `/for-contractors/` embeds it with `embed.js` and `data-shoals-embed="join"` for the four-step application. The noscript fallback opens `https://members.shoalscontractors.com/#/join`.
 
-`/directory/` currently shows a founding-member opening-soon card instead of the live directory embed, because no founding member has been approved yet. An HTML comment on that page marks where `data-shoals-embed="directory"` can be restored after the first real member is verified.
+`/directory/` currently shows a founding-member opening-soon card instead of the live directory embed, because no founding member has been approved yet. An HTML comment on that page marks where `data-shoals-embed="directory"` can be restored from `https://members.shoalscontractors.com` after the first real member is verified.
 
 The script adds a frame and resizes it to fit the content. Rebuild the HTML with `python3 scripts/build_pages.py` after changing the embed or page copy.
 
