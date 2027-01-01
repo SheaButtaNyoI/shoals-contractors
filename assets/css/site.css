@@ -580,6 +580,32 @@ h3 {
   font-weight: 600;
 }
 
+.founding-members-banner {
+  margin: 0.15rem 0 1.15rem;
+  padding: 1rem 1.15rem 1.05rem;
+  max-width: 100%;
+  background: var(--ink);
+  color: var(--white);
+  border-radius: var(--radius);
+  border-left: 5px solid var(--brass);
+  box-shadow: var(--shadow);
+  overflow-wrap: anywhere;
+  scroll-margin-top: 92px;
+  scroll-margin-bottom: var(--sticky-bar-clearance);
+}
+
+.founding-members-banner p {
+  margin: 0;
+  color: var(--white);
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.founding-members-banner strong {
+  color: var(--sand);
+  font-weight: 700;
+}
+
 .steps {
   display: grid;
   gap: 1rem;
@@ -1270,6 +1296,15 @@ th {
   .directory-soon-actions .btn,
   .directory-apply-cta {
     width: 100%;
+  }
+
+  .founding-members-banner {
+    padding: 0.9rem 1rem 0.95rem;
+    margin-bottom: 1rem;
+  }
+
+  .founding-members-banner p {
+    font-size: 1rem;
   }
 }
 

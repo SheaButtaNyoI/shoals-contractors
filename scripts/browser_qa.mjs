@@ -343,6 +343,68 @@ for (const vp of VIEWPORTS) {
       if (!metrics.joinNoscript.includes('href="https://members.shoalscontractors.com/#/join"')) {
         failures.push(`${vp.name} for-contractors noscript fallback must open the membership join URL`);
       }
+      const founding = await page.evaluate(() => {
+        const banner = document.querySelector(".founding-members-banner");
+        const membership = document.querySelector("#membership");
+        const embed = document.querySelector(".site-embed");
+        const copy = banner ? banner.textContent.replace(/\s+/g, " ").trim() : "";
+        const expected =
+          "Founding Members: The first Founding Members to join receive an exclusive 1-year discounted rate (monthly or annual billing; pricing varies by trade and placement). Standard rates apply after Year 1.";
+        const style = banner ? getComputedStyle(banner) : null;
+        const textEl = banner && banner.querySelector("p");
+        const textStyle = textEl ? getComputedStyle(textEl) : null;
+        const strong = banner && banner.querySelector("strong");
+        const strongStyle = strong ? getComputedStyle(strong) : null;
+        const rect = banner ? banner.getBoundingClientRect() : null;
+        const embedRect = embed ? embed.getBoundingClientRect() : null;
+        return {
+          present: Boolean(banner),
+          copy,
+          expected,
+          afterMembership: Boolean(
+            membership && banner && membership.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+          beforeEmbed: Boolean(
+            banner && embed && banner.compareDocumentPosition(embed) & Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+          visible: Boolean(rect && rect.width > 0 && rect.height > 0),
+          width: rect ? rect.width : 0,
+          overflow: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) - window.innerWidth,
+          color: textStyle ? textStyle.color : "",
+          background: style ? style.backgroundColor : "",
+          strongColor: strongStyle ? strongStyle.color : "",
+          dollarPrice: /\$\d/.test(copy),
+          embedBeside: Boolean(embedRect && rect && Math.abs(embedRect.top - rect.bottom) < 420),
+        };
+      });
+      if (!founding.present) failures.push(`${vp.name} for-contractors missing Founding Members banner`);
+      if (founding.copy !== founding.expected) {
+        failures.push(`${vp.name} for-contractors Founding Members banner copy mismatch: ${founding.copy}`);
+      }
+      if (!founding.afterMembership || !founding.beforeEmbed) {
+        failures.push(`${vp.name} for-contractors Founding Members banner is not beside the membership signup`);
+      }
+      if (!founding.visible) failures.push(`${vp.name} for-contractors Founding Members banner is not visible`);
+      if (founding.dollarPrice) failures.push(`${vp.name} for-contractors Founding Members banner lists a dollar price`);
+      if (founding.overflow > 1) {
+        failures.push(`${vp.name} for-contractors Founding Members banner overflow ${founding.overflow}px`);
+      }
+      if (vp.width === 1440 && founding.width > 1120) {
+        failures.push(`${vp.name} for-contractors Founding Members banner wider than content wrap: ${founding.width}`);
+      }
+      {
+        const fg = parseRgb(founding.color);
+        const bg = parseRgb(founding.background);
+        const ratio = fg && bg ? contrastRgb(fg, bg) : 0;
+        if (ratio < 4.5) {
+          failures.push(`${vp.name} for-contractors Founding Members banner contrast ${ratio.toFixed(2)}`);
+        }
+        const strongFg = parseRgb(founding.strongColor);
+        const strongRatio = strongFg && bg ? contrastRgb(strongFg, bg) : 0;
+        if (strongRatio < 4.5) {
+          failures.push(`${vp.name} for-contractors Founding Members label contrast ${strongRatio.toFixed(2)}`);
+        }
+      }
     }
     if (route === "/directory/" && metrics.directoryEmbedLive) {
       failures.push(`${vp.name} directory must keep the live member directory embed paused`);

@@ -993,6 +993,25 @@ def main() -> int:
         fail(errors, "for-contractors/index.html noscript fallback must open the membership join URL")
     if MEMBERSHIP_APP_URL != "https://members.shoalscontractors.com":
         fail(errors, "membership app URL must be https://members.shoalscontractors.com")
+    founding_banner_copy = (
+        "The first Founding Members to join receive an exclusive 1-year discounted rate "
+        "(monthly or annual billing; pricing varies by trade and placement). "
+        "Standard rates apply after Year 1."
+    )
+    if 'class="founding-members-banner"' not in contractors_html:
+        fail(errors, "for-contractors/index.html must show the Founding Members banner")
+    if "<strong>Founding Members:</strong>" not in contractors_html:
+        fail(errors, "for-contractors/index.html Founding Members banner must keep the required label")
+    if founding_banner_copy not in contractors_html:
+        fail(errors, "for-contractors/index.html Founding Members banner copy is not exact")
+    membership_at = contractors_html.find('id="membership"')
+    banner_at = contractors_html.find('class="founding-members-banner"')
+    embed_at = contractors_html.find('data-shoals-embed="join"')
+    if membership_at == -1 or banner_at == -1 or embed_at == -1 or not (membership_at < banner_at < embed_at):
+        fail(errors, "Founding Members banner must sit with the membership signup, before the join embed")
+    banner_html = contractors_html[banner_at:embed_at] if banner_at != -1 and embed_at != -1 else ""
+    if re.search(r"\$\d", banner_html):
+        fail(errors, "Founding Members banner must not list a flat dollar price")
 
     directory_html = (ROOT / "directory" / "index.html").read_text(encoding="utf-8")
     if 'rel="canonical" href="https://shoalscontractors.com/directory/"' not in directory_html:

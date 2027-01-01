@@ -685,8 +685,24 @@ def live_trade_phone_markup(slug: str, call_label: str, *, compact: bool = False
     return f"<p>Call:</p>\n          {button}\n          {disclaimer}"
 
 
+FOUNDING_MEMBERS_BANNER_COPY = (
+    "The first Founding Members to join receive an exclusive 1-year discounted rate "
+    "(monthly or annual billing; pricing varies by trade and placement). "
+    "Standard rates apply after Year 1."
+)
+
+
 def membership_embed(view: str) -> str:
     return f'<script src="{MEMBERSHIP_APP_URL}/embed.js" data-shoals-embed="{view}" async></script>'
+
+
+def founding_members_banner() -> str:
+    return (
+        '      <aside class="founding-members-banner" role="note" aria-label="Founding Members">\n'
+        "        <p><strong>Founding Members:</strong> "
+        f"{esc(FOUNDING_MEMBERS_BANNER_COPY)}</p>\n"
+        "      </aside>"
+    )
 
 
 def prefix(depth: int) -> str:
@@ -1807,6 +1823,7 @@ def build_contractors() -> None:
       <h2>License, insurance, and permit expectations</h2>
       <p>Homeowners are told to ask for the Alabama license, insurance, or permit that applies before they hire anyone. Depending on the trade, that can include AMHC certification for manufactured home installation, an AOWB license for septic work, an ADEM water well driller license, an ADCNR nuisance wildlife permit, or a TVA Section 26a permit for covered dock work. Shoals Contractors does not hold contractor licenses and does not display any contractor's license number. Contractors remain responsible for their own licensing, insurance, permits, prices, schedule, and workmanship.</p>
       <h2 id="membership">Contractor membership</h2>
+{founding_members_banner()}
       <p>Apply online to join Shoals Contractors as a member contractor. Choose each trade you want as a separate membership, the towns you serve, and the license or permit you hold for each trade. We check every license before a listing goes live. There is no payment today for signing up.</p>
       <p>Homeowners can browse current members in the <a href="../directory/">member directory</a>. Fees are set by trade and listed in the application.</p>
       <div class="site-embed">
