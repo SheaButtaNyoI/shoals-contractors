@@ -24,7 +24,7 @@ All asset, config, and page links use relative paths so the same files work on t
 
 ## Membership app
 
-Contractor applications run in the Shoals Contractors membership app at `https://members.shoalscontractors.com`. `/for-contractors/` embeds it with `embed.js` and `data-shoals-embed="join"` for the four-step application. The noscript fallback opens `https://members.shoalscontractors.com/#/join`. A Founding Members banner sits with that signup and states that the first Founding Members receive an exclusive 1-year discounted rate, with pricing that varies by trade and placement.
+Contractor applications run in the Shoals Contractors membership app at `https://members.shoalscontractors.com`. `/for-contractors/` embeds it with `embed.js` and `data-shoals-embed="join"` for the four-step application. The noscript fallback opens `https://members.shoalscontractors.com/#/join`. A Founding Members banner sits with that signup and states that the first Founding Members start with a 14-day free proof test before billing starts, then receive an exclusive 1-year discounted rate, with pricing that varies by trade and placement.
 
 `/directory/` currently shows a founding-member opening-soon card instead of the live directory embed, because no founding member has been approved yet. An HTML comment on that page marks where `data-shoals-embed="directory"` can be restored from `https://members.shoalscontractors.com` after the first real member is verified.
 

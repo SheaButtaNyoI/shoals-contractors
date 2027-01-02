@@ -6,7 +6,7 @@
   var config = {
     siteName: "Shoals Contractors",
     canonicalOrigin: "https://shoalscontractors.com",
-    copyrightYear: "2026",
+    copyrightYear: "2027",
     effectiveDate: "December 31, 2026",
     privacyUpdatedDate: "December 31, 2026",
     contactEmail: "info@shoalscontractors.com",

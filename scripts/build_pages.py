@@ -686,7 +686,8 @@ def live_trade_phone_markup(slug: str, call_label: str, *, compact: bool = False
 
 
 FOUNDING_MEMBERS_BANNER_COPY = (
-    "The first Founding Members to join receive an exclusive 1-year discounted rate "
+    "The first Founding Members to join start with a 14-day free proof test before billing "
+    "starts, then receive an exclusive 1-year discounted rate "
     "(monthly or annual billing; pricing varies by trade and placement). "
     "Standard rates apply after Year 1."
 )
@@ -925,7 +926,7 @@ def footer(
           <p>Phone: <span data-config="main-phone">{live_main_phone_markup()}</span></p>
           <p>Email: <span data-config="email-link">{MAILTO_LINK}</span></p>
           <p class="footer-social">{FACEBOOK_LINK}</p>
-          <p>© <span data-config="year">2026</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
+          <p>© <span data-config="year">2027</span> <span data-config="entity">Shoals Contractors</span>. Shoals Contractors is a referral and advertising service.</p>
         </div>
       </div>
       <div>
@@ -1941,7 +1942,7 @@ def build_directory() -> None:
         </div>
       </article>
       <!--
-        Live Freebuff directory embed is paused until the first real founding member is approved.
+        The member directory embed is paused until the first real founding member is approved.
         Re-enable it here by restoring:
         <div class="site-embed">
           <script src="{MEMBERSHIP_APP_URL}/embed.js" data-shoals-embed="directory" async></script>
