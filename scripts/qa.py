@@ -994,7 +994,8 @@ def main() -> int:
     if MEMBERSHIP_APP_URL != "https://members.shoalscontractors.com":
         fail(errors, "membership app URL must be https://members.shoalscontractors.com")
     founding_banner_copy = (
-        "The first Founding Members to join receive an exclusive 1-year discounted rate "
+        "The first Founding Members to join start with a 14-day free proof test before billing "
+        "starts, then receive an exclusive 1-year discounted rate "
         "(monthly or annual billing; pricing varies by trade and placement). "
         "Standard rates apply after Year 1."
     )
